@@ -864,7 +864,7 @@ Two parameters in the `[Global]` section decide where the client address comes f
 | not set       | true                           | The connecting address |
 
 ```{warning}
-By default, the ingester trusts `X-Forwarded-For` from any sender. Any client can then set the SRC of its entries. If the ingester sits behind a reverse proxy or load balancer, set `Trusted-Proxy`. If clients connect to the ingester directly, set `Ignore-Untrusted-Forwarded-For=true`. The default will change in the next major release. Until then, the ingester logs a warning at most once a minute when `X-Forwarded-For` sets SRC.
+By default, the ingester trusts `X-Forwarded-For` from any sender. Any client can then set the SRC of its entries. The ingester reads `X-Forwarded-For` from left to right and skips each entry that is not a valid address. The first valid address is the client address. If the ingester sits behind a reverse proxy or load balancer, set `Trusted-Proxy`. If clients connect to the ingester directly, set `Ignore-Untrusted-Forwarded-For=true`. The default will change in the next major release. Until then, the ingester logs a warning at most once a minute when `X-Forwarded-For` sets SRC.
 ```
 
 ### Trusted-Proxy
