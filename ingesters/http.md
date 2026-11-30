@@ -895,7 +895,7 @@ The ingester does not start if a `Trusted-Proxy` value is not valid. It also rej
 
 `Ignore-Untrusted-Forwarded-For` is true by default. When no `Trusted-Proxy` is set, SRC is then always the connecting address. When `Trusted-Proxy` is set, this parameter has no effect.
 
-Set `Ignore-Untrusted-Forwarded-For=false` only to keep the behavior of earlier releases. The ingester then trusts `X-Forwarded-For` from any sender, so any client can set the SRC of its entries. The ingester logs a warning at most once a minute when `X-Forwarded-For` sets SRC this way.
+Set `Ignore-Untrusted-Forwarded-For=false` only to keep the behavior of earlier releases. The ingester then trusts `X-Forwarded-For` from any sender. It reads the header from left to right and skips each entry that is not a valid address. The first valid address becomes SRC. Any client can therefore set the SRC of its entries. The ingester logs a warning at most once a minute when `X-Forwarded-For` sets SRC this way.
 
 The `GRAVWELL_HTTP_IGNORE_UNTRUSTED_FORWARDED_FOR` environment variable sets the same option to `true` or `false`. It applies only when the configuration file does not set the parameter.
 

@@ -50,6 +50,10 @@ Ingesters can also accept some parameters as environment variables rather than s
 | Cleartext-Backend-Target | GRAVWELL_CLEARTEXT_TARGETS | GRAVWELL_CLEARTEXT_TARGETS=172.20.0.1:4023,172.20.0.2:4023 |
 | Encrypted-Backend-Target | GRAVWELL_ENCRYPTED_TARGETS | GRAVWELL_ENCRYPTED_TARGETS=172.20.0.1:4024,172.20.0.2:4024 |
 | Pipe-Backend-Target | GRAVWELL_PIPE_TARGETS | GRAVWELL_PIPE_TARGETS=/opt/gravwell/comms/pipe |
+| Trusted-Proxy ([HTTP ingester](http_client_addresses)) | GRAVWELL_HTTP_TRUSTED_PROXY | GRAVWELL_HTTP_TRUSTED_PROXY=10.0.0.5,10.0.1.0/24 |
+| Ignore-Untrusted-Forwarded-For ([HTTP ingester](http_client_addresses)) | GRAVWELL_HTTP_IGNORE_UNTRUSTED_FORWARDED_FOR | GRAVWELL_HTTP_IGNORE_UNTRUSTED_FORWARDED_FOR=true |
+| Trusted-Proxy ([LLM ingester](llm_client_addresses)) | GRAVWELL_LLM_TRUSTED_PROXY | GRAVWELL_LLM_TRUSTED_PROXY=10.0.0.5,10.0.1.0/24 |
+| Ignore-Untrusted-Forwarded-For ([LLM ingester](llm_client_addresses)) | GRAVWELL_LLM_IGNORE_UNTRUSTED_FORWARDED_FOR | GRAVWELL_LLM_IGNORE_UNTRUSTED_FORWARDED_FOR=true |
 
 
 ### Federator-specific variables

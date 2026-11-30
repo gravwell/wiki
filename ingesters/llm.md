@@ -300,7 +300,7 @@ The client IP sets the SRC field and partitions session state. Two parameters in
 Earlier releases defaulted `Ignore-Untrusted-Forwarded-For` to false. If the ingester sits behind a reverse proxy or load balancer, set `Trusted-Proxy`. Otherwise every client behind the proxy gets the proxy address as its SRC and shares one session partition.
 ```
 
-Set `Ignore-Untrusted-Forwarded-For = false` only to keep the behavior of earlier releases. Any client can then choose its SRC and its session partition by sending its own leftmost `X-Forwarded-For` entry. The ingester logs a warning at most once a minute when `X-Forwarded-For` sets the client IP this way.
+Set `Ignore-Untrusted-Forwarded-For = false` only to keep the behavior of earlier releases. The ingester then reads `X-Forwarded-For` from left to right and skips each entry that is not a valid address. The first valid address is the client IP. Any client can therefore choose its SRC and its session partition by sending its own leftmost `X-Forwarded-For` entry. The ingester logs a warning at most once a minute when `X-Forwarded-For` sets the client IP this way.
 
 List each proxy with `Trusted-Proxy`, one address or CIDR range per line:
 

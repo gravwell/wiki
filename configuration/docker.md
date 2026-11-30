@@ -316,10 +316,17 @@ If a reverse proxy or the [Gravwell load balancer](/distributed/loadbalancer) ru
 
 Do not trust the Docker bridge subnet or the bridge gateway address. Docker sometimes sends traffic for published ports through the bridge gateway. Then traffic from any client arrives from the gateway address, and other containers on the bridge also connect from that subnet. Instead, give the proxy container a static IP address and trust only that address.
 
-The `--ip` option of `docker run` works only on a network with a defined subnet. Create the network with a subnet:
+The `--ip` option of `docker run` works only on a network with a defined subnet. If you created `gravnet` earlier in this guide, it has no defined subnet. Remove every container on it, then remove the network. `docker network inspect gravnet` lists the containers. Removing a container deletes any data that is not on a volume.
 
 ```
-docker network create --subnet 172.19.0.0/24 gravnet
+docker rm -f gravwell
+docker network rm gravnet
+```
+
+Create the network with a subnet. Use `--ip-range` so that Docker assigns automatic addresses only from part of the subnet. Then no other container can get the proxy's static address:
+
+```
+docker network create --subnet 172.19.0.0/24 --ip-range 172.19.0.128/25 gravnet
 ```
 
 Then start the proxy with a static address, and start the Gravwell container with that address in `GRAVWELL_TRUSTED_PROXY`. Publish the web port on the proxy container only:
@@ -338,6 +345,8 @@ docker run --net gravnet \
     --name gravwell \
     gravwell/gravwell:latest
 ```
+
+After you start the proxy, check its access log. With Docker Desktop, or when Docker's userland proxy handles published ports, the proxy can also see every client as the bridge gateway address, `172.19.0.1`. It then sends that one address to the webserver for every user. On a Linux host, set `"userland-proxy": false` in `/etc/docker/daemon.json` and restart Docker.
 
 ## Crash Reporting and Metrics
 
