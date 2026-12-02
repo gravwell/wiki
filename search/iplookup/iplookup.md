@@ -35,7 +35,7 @@ You must give at least one of `-s`, `-v`, or a column to attach.
 
 ## Setting up an iplookup resource
 
-An iplookup resource is either a CSV or a table saved with the [table](/search/table/table) module's `-save` flag; named resources from [compound queries](compound_queries) work too. A valid resource is any table where at least one column contains a standard [CIDR notation](https://en.wikipedia.org/wiki/Classless_Inter-Domain_Routing#CIDR_notation). Iplookup assumes the column containing the CIDR definition is named "CIDR" but you can set it to whatever you want, just make sure to specify the column with the `-cidr` flag. We recommend that you stay in the habit of using the defaults as it makes queries shorter.
+An iplookup resource can be a CSV file with a header row, a table saved with the [table](/search/table/table) module's `-save` flag, or a named resource from a [compound query](compound_queries). One column holds subnets in [CIDR notation](https://en.wikipedia.org/wiki/Classless_Inter-Domain_Routing#CIDR_notation); iplookup reads the column named `CIDR` unless you name another with `-cidr`. Alternatively, give the address and mask columns separately with `-ip` and `-subnet`. A bare IP address is treated as a `/32` (or `/128` for IPv6). Rows whose subnet cannot be parsed are skipped, but a row with the wrong number of fields fails the search.
 
 Here is an example resource containing both IPv4 and IPv6 definitions:
 
