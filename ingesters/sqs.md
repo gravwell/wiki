@@ -90,8 +90,8 @@ Each `Queue` supports multiple authentication methods, set with the `Credentials
 | Credential Type | Description |
 |-----------------|-------------|
 | static          | Default credential type. Uses the `AKID` and `Secret` fields set in the queue. |
-| environment     | Uses the default credential chain of the AWS SDK: environment variables, shared config files and profiles, and the EC2 instance profile. See [Environment Credentials](#environment-credentials) below. |
-| ec2role         | Uses the IAM role of the EC2 instance profile. See [EC2 Role Credentials](#ec2-role-credentials) below. |
+| environment     | Uses the default credential chain of the AWS SDK: environment variables, shared config files and profiles, and the EC2 instance profile. See Environment Credentials below. |
+| ec2role         | Uses the IAM role of the EC2 instance profile. See EC2 Role Credentials below. |
 
 The values are case-sensitive. An unknown value fails config validation with `invalid Credentials-Type "<value>"`.
 
@@ -109,4 +109,4 @@ Whichever credential type you use, the identity needs the following permissions:
 
 ### Queues in Another Account
 
-If the queue is in another account of the same owner, both halves of the grant are required: the ingester's identity needs the permissions above, and the queue policy and the key policy of a customer managed key must grant them to the identity as well. A queue encrypted with an AWS managed key cannot be granted to another account. For that case, and for an account owned by a third party, assume a role in the queue's account as described in [Assuming a Role with a Profile](#assuming-a-role-with-a-profile).
+If the queue is in another account of the same owner, both halves of the grant are required: the ingester's identity needs the permissions above, and the queue policy and the key policy of a customer managed key must grant them to the identity as well. A queue encrypted with an AWS managed key cannot be granted to another account. For that case, and for an account owned by a third party, assume a role in the queue's account as described in Assuming a Role with a Profile above.

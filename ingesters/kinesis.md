@@ -126,8 +126,8 @@ The Kinesis ingester supports multiple authentication methods, set with the `Cre
 | Credential Type | Description |
 |-----------------|-------------|
 | static          | Default credential type. Uses the `AWS-Access-Key-ID` and `AWS-Secret-Access-Key` fields set in `[Global]`. |
-| environment     | Uses the default credential chain of the AWS SDK: environment variables, shared config files and profiles, and the EC2 instance profile. See [Environment Credentials](#environment-credentials) below. |
-| ec2role         | Uses the IAM role of the EC2 instance profile. See [EC2 Role Credentials](#ec2-role-credentials) below. |
+| environment     | Uses the default credential chain of the AWS SDK: environment variables, shared config files and profiles, and the EC2 instance profile. See Environment Credentials below. |
+| ec2role         | Uses the IAM role of the EC2 instance profile. See EC2 Role Credentials below. |
 
 The values are case-sensitive. The ingester checks `Credentials-Type` only when it starts, so `-validate` does not report a bad value. At startup, it logs `obtaining credentials` and exits if the value is unknown (`invalid Credentials-Type "<value>"`), or if `static` is used and a key is missing (`missing ID` or `missing secret`).
 
@@ -145,4 +145,4 @@ Whichever credential type you use, the identity needs the following permissions:
 
 ### Streams in Another Account
 
-The ingester names a stream by `Stream-Name`, which AWS resolves in the account of the credentials. To read a stream in another account, assume a role in that account as described in [Assuming a Role with a Profile](#assuming-a-role-with-a-profile).
+The ingester names a stream by `Stream-Name`, which AWS resolves in the account of the credentials. To read a stream in another account, assume a role in that account as described in Assuming a Role with a Profile above.
