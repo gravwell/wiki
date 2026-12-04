@@ -11,7 +11,9 @@
 ## Kinesis Configuration
 
 To configure the Kinesis ingester for an existing stream, you need:
-* An AWS access key (ID number & secret key)
+* AWS credentials
+  - An access key (ID & secret key)
+  - An IAM role attached to the EC2 instance that runs the ingester (see [Credentials-Type Authentication Options](kinesis_credentials_type))
 * The region in which your stream resides
 * The name of the stream itself
 
@@ -40,10 +42,12 @@ Pipe-Backend-target=/opt/gravwell/comms/pipe #a named pipe connection, this shou
 Log-Level=ERROR #options are OFF INFO WARN ERROR
 State-Store-Location=/opt/gravwell/etc/kinesis_ingest.state
 
+# Credentials type: static (default), environment, or ec2role
+#   On an EC2 instance with an IAM role, set ec2role and remove the keys below
+Credentials-Type=static
 # This is the access key *ID* to access the AWS account
 AWS-Access-Key-ID=REPLACEMEWITHYOURKEYID
 # This is the secret key which is only displayed once, when the key is created
-#   Note: This option is not required if running in an AWS instance (the AWS SDK handles that)
 AWS-Secret-Access-Key=REPLACEMEWITHYOURKEY
 
 [KinesisStream "stream1"]
