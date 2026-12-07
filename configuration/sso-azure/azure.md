@@ -145,6 +145,6 @@ To then change to `Auto-Group-Mapping`, see [Change from Group-Mapping to Auto-G
 (azure_group_limit)=
 ### Group Limit
 
-Azure sends a maximum of 150 groups in a SAML token. Nested groups count toward this limit. For a user with more groups, Azure does not send the group list. As a result, Gravwell removes the user from all groups that SSO login controls.
+Azure sends a maximum of 150 groups in a SAML token. Nested groups count toward this limit. For a user with more groups, Azure does not send the group list. As a result, Gravwell removes the user from all groups that SSO login manages.
 
 "Groups assigned to the application" sends only the assigned groups, so it prevents this problem for most users.

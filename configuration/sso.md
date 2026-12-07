@@ -68,7 +68,7 @@ To accept all groups in the token:
 	Auto-Group-Mapping=true
 ```
 
-A user in the SSO groups `gravwell-users` and `soc` gets the Gravwell groups `gravwell-users` and `soc`.
+A user in the SSO groups "gravwell-users" and "soc" gets the Gravwell groups "gravwell-users" and "soc".
 
 To accept only some groups, add one or more `Allowed-Group-Pattern` lines:
 
@@ -79,7 +79,7 @@ To accept only some groups, add one or more `Allowed-Group-Pattern` lines:
 	Allowed-Group-Pattern=gravwell*
 ```
 
-A user in the SSO groups `gravwell-users`, `gravwell-admins`, and `hr` gets the Gravwell groups `gravwell-users` and `gravwell-admins`.
+A user in the SSO groups "gravwell-users", "gravwell-admins", and "hr" gets the Gravwell groups "gravwell-users" and "gravwell-admins".
 
 To accept some groups and give one group a different name, add a `Group-Mapping` line:
 
@@ -91,43 +91,43 @@ To accept some groups and give one group a different name, add a `Group-Mapping`
 	Group-Mapping=Gravwell Users:users
 ```
 
-A user in the SSO groups `Gravwell Users` and `gravwell-admins` gets the Gravwell groups `users` and `gravwell-admins`. `Gravwell Users` does not match `gravwell*`, but the `Group-Mapping` line accepts it.
+A user in the SSO groups "Gravwell Users" and "gravwell-admins" gets the Gravwell groups "users" and "gravwell-admins". "Gravwell Users" does not match `gravwell*`, but the `Group-Mapping` line accepts it.
 
 These rules apply:
 
 * A `Group-Mapping` line comes first. It always accepts its group, even if the group name does not match a pattern.
 * Patterns match the name that the SSO server sends, not the Gravwell name. Matches are case-sensitive.
-* In a pattern, `*` also matches `/`. Thus `/gravwell/*` matches the Keycloak group path `/gravwell/admins`.
+* In a pattern, `*` also matches `/`. Thus `/gravwell/*` matches the Keycloak group path "/gravwell/team/admins".
 * Gravwell uses the group names exactly as the SSO server sends them, with spaces and other characters. If the SSO server sends a group with an empty name, Gravwell skips it and logs a message.
 * `Auto-Group-Mapping` does not add users to a group that an admin made in Gravwell, unless a `Group-Mapping` line points to that group. Gravwell skips the group and logs a message.
 
-### Groups That SSO Login Controls
+### Groups That SSO Login Manages
 
-At each login, Gravwell removes the user from each group that SSO login controls and that the token does not list. SSO login controls these groups:
+At each login, Gravwell removes the user from each group that SSO login manages and that the token does not list. SSO login manages these groups:
 
 * Each group that a `Group-Mapping` line points to.
-* Each group that `Auto-Group-Mapping` created or took control of, while `Auto-Group-Mapping` still accepts the group name.
+* Each group that `Auto-Group-Mapping` created or started to manage, while `Auto-Group-Mapping` still accepts the group name.
 
-Gravwell does not change the other groups of the user. For example, if an admin adds an SSO user to a group in Gravwell, and SSO login does not control that group, the user stays in it.
+Gravwell does not change the other groups of the user. For example, if an admin adds an SSO user to a group in Gravwell, and SSO login does not manage that group, the user stays in it.
 
 ```{attention}
-If the token does not contain the `Groups-Attribute` attribute, Gravwell removes the user from all groups that SSO login controls. Azure sends no group list for users with too many groups. See [Group Limit](azure_group_limit) on the Azure page.
+If the token does not contain the `Groups-Attribute` attribute, Gravwell removes the user from all groups that SSO login manages. Azure sends no group list for users with too many groups. See [Group Limit](azure_group_limit) on the Azure page.
 ```
 
 ### Configuration Changes
 
 All changes to the `[SSO]` section need a webserver restart.
 
-* If you delete a `Group-Mapping` line, SSO login no longer controls that group, and its users stay in it. The exception is a group that `Auto-Group-Mapping` created or took control of, and still accepts.
-* If you turn off `Auto-Group-Mapping`, or change a pattern so that it does not match a group, SSO login no longer controls that group. Its users stay in it. If you turn on `Auto-Group-Mapping` again, SSO login controls the group again.
+* If you delete a `Group-Mapping` line, SSO login no longer manages that group, and its users stay in it. The exception is a group that `Auto-Group-Mapping` created or started to manage, and still accepts.
+* If you turn off `Auto-Group-Mapping`, or change a pattern so that it does not match a group, SSO login no longer manages that group. Its users stay in it. If you turn on `Auto-Group-Mapping` again, SSO login manages the group again.
 * If you delete a group that `Auto-Group-Mapping` created, the next login creates it again. The old shares do not come back. To stop a group, change the pattern, or remove the group from the token on the SSO server.
 
 (sso_group_mapping_change)=
 ### Change from Group-Mapping to Auto-Group-Mapping
 
-`Auto-Group-Mapping` takes control of a group when a `Group-Mapping` line points to that group, and `Auto-Group-Mapping` also accepts the group name. This occurs at the first login that lists the group. After that, you can delete the `Group-Mapping` line.
+`Auto-Group-Mapping` starts to manage a group when a `Group-Mapping` line points to that group, and `Auto-Group-Mapping` also accepts the group name. This occurs at the first login that lists the group. After that, you can delete the `Group-Mapping` line.
 
-This change is clean only for a line that keeps the SSO group name, for example `Group-Mapping=soc:soc`. Keep each line that gives a different name, for example `Group-Mapping=idp-ops:ops`. If you delete it, the next login creates a new group `idp-ops`, and removes the user from `ops`.
+This change is clean only for a line that keeps the SSO group name, for example `Group-Mapping=soc:soc`. Keep each line that gives a different name, for example `Group-Mapping=idp-ops:ops`. If you delete it, the next login creates a new group "idp-ops", and removes the user from "ops".
 
 To change from `Group-Mapping` to `Auto-Group-Mapping`:
 
@@ -137,7 +137,7 @@ To change from `Group-Mapping` to `Auto-Group-Mapping`:
 4. Restart the webserver.
 5. Wait until a user in each group logs in. For each group, Gravwell logs "SSO login now manages group". This query shows the groups:
 
-   ```
+   ```gravwell
    tag=gravwell syslog MsgID~sso.go Message=="SSO login now manages group" Structured.group | table group
    ```
 
@@ -254,7 +254,7 @@ In gravwell.conf, you'll need to add a `Groups-Attribute` field (`http://schemas
 	Group-Mapping=Gravwell Users:gravwell-users
 ```
 
-To accept all groups with no `Group-Mapping` lines, use `Auto-Group-Mapping` in place of `Group-Mapping` (see [SSO Groups](sso_groups)):
+To accept groups with no `Group-Mapping` lines, use `Auto-Group-Mapping` in place of `Group-Mapping` (see [SSO Groups](sso_groups)):
 
 ```
 	Groups-Attribute=http://schemas.xmlsoap.org/claims/Group
