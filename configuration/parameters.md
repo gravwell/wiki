@@ -1238,12 +1238,12 @@ Description:	Defines one of the groups which may be automatically created if lis
 ### **Auto-Group-Mapping**
 Default Value:	false  
 Example:		`Auto-Group-Mapping=true`  
-Description:	If set to true, Gravwell accepts all groups in the login token. The Gravwell group has the same name as the SSO server-side group, unless a `Group-Mapping` line gives a different name. See [SSO Groups](sso_groups) for the rules.
+Description:	If set to true, Gravwell will accept every group in the login token. The Gravwell group will have the same name as the SSO server-side group, unless a `Group-Mapping` line gives a different name. See [SSO Groups](sso_groups) for the rules.
 
 ### **Allowed-Group-Pattern**
 Default Value:	
 Example:		`Allowed-Group-Pattern=gravwell*`  
-Description:	A glob pattern. If set, `Auto-Group-Mapping` accepts only the groups whose names match. This may be specified multiple times. If you set this parameter, you must also set `Auto-Group-Mapping=true`, or the webserver does not start.
+Description:	Specifies a glob pattern. If set, `Auto-Group-Mapping` will accept only the groups whose names match. This may be specified multiple times. If this parameter is set, `Auto-Group-Mapping=true` must also be set, or the webserver will not start.
 
 ## Cloud Archive Configuration
 

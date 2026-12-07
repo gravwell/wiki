@@ -2,6 +2,8 @@
 
 Microsoft's Azure Active Directory service provides cloud-based authentication and single-sign on. Gravwell can integrate with Azure AD for authentication; in fact, it is one of the easiest SSO services to set up!
 
+Microsoft has renamed Azure Active Directory to Microsoft Entra ID. This page uses both names for the same service.
+
 To set up Azure AD SSO for Gravwell, you'll need the following:
 
 * An Azure Premium License or equivalent which allows the creation of Enterprise Applications & SSO (Contact Microsoft sales to determine your needs).
@@ -93,7 +95,7 @@ In the group claim, select "Groups assigned to the application". Then set the so
 * If your groups are made in Azure (cloud-only groups), select "Cloud-only group display names".
 * If Microsoft Entra Connect syncs your groups from on-premises Active Directory, select "sAMAccountName". To also send the names of cloud-only groups, select "Emit group name for cloud-only groups".
 
-Assign each group that Gravwell must receive to the application, with "Assign users and groups". Then add this to the SSO section of your gravwell.conf:
+Assign each group that Gravwell must receive to the application, with "Assign users and groups". Then add this to the SSO section of your `gravwell.conf`:
 
 ```
 	Groups-Attribute=http://schemas.microsoft.com/ws/2008/06/identity/claims/groups
@@ -105,7 +107,7 @@ You can also use `Allowed-Group-Pattern` and `Group-Mapping` lines with group na
 This configuration has these limits:
 
 * Azure sends only the groups that the user is a direct member of. It does not send nested groups.
-* To assign groups to an application, your tenant must have Microsoft Entra ID P1 or higher.
+* To assign groups to an application, your tenant must have [Microsoft Entra ID P1 or higher](https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/assign-user-or-group-access-portal).
 * Azure group display names are not unique. If two assigned groups have the same display name, Gravwell puts the members of both into one Gravwell group.
 * The sAMAccountName options need Microsoft Entra Connect version 1.2.70 or later.
 
@@ -113,14 +115,16 @@ See the Microsoft documentation, [Configure group claims for applications](https
 
 ### Send Group IDs
 
-If you cannot assign groups to the application, Azure must send group IDs. Map each Azure group ID to a Gravwell group name with a `Group-Mapping` line. If you have a group with Azure Object ID = dc4b4166-21d7-11ea-a65f-cfd3443399ee that you want to be named "gravwell-users", add this to your gravwell.conf's SSO section:
+If you cannot assign groups to the application, Azure must send group IDs. Map each Azure group ID to a Gravwell group name with a `Group-Mapping` line. If you have a group with Azure Object ID = dc4b4166-21d7-11ea-a65f-cfd3443399ee that you want to be named "gravwell-users", add this to your `gravwell.conf`'s SSO section:
 
 ```
 	Groups-Attribute=http://schemas.microsoft.com/ws/2008/06/identity/claims/groups
 	Group-Mapping=dc4b4166-21d7-11ea-a65f-cfd3443399ee:gravwell-users
 ```
 
+```{attention}
 Do not use `Auto-Group-Mapping` with group IDs. It creates one Gravwell group for each UUID, with the UUID as the name.
+```
 
 ### Change from Group IDs to Group Names
 
