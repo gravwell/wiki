@@ -32,10 +32,12 @@ The following are more advanced parameters which may need to be adjusted based o
 * `Surname-Attribute` [default: "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/surname"]: defines the SAML attribute which will contain the user's surname.
 * `Email-Attribute` [default: "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress"]: defines the SAML attribute which will contain the user's email address. On a Shibboleth server this should be set to "mail" instead.
 
-Gravwell can be configured to receive a list of group memberships with the user's login response, auto-generate any required groups, and add the user to those groups. To enable this, you must set `Groups-Attribute` and define at least one `Group-Mapping`:
+Gravwell can be configured to receive a list of group memberships with the user's login response, auto-generate any required groups, and add the user to those groups. To enable this, you must set `Groups-Attribute`, and define at least one `Group-Mapping` or set `Auto-Group-Mapping=true`. See [SSO Groups](sso_groups) for how these parameters operate together.
 
 * `Groups-Attribute` [default: "http://schemas.microsoft.com/ws/2008/06/identity/claims/groups"]: defines the SAML attribute which contains the list of groups to which the user belongs. You will typically have to explicitly configure the SSO provider to send the group list.
-* `Group-Mapping`: Defines one of the groups which may be automatically created if listed in the user's group memberships. This may be specified multiple times to allow multiple groups. The argument should consist of two names separated by a colon; the first is the SSO server-side name for the group (typically a name for AD FS, a UUID for Azure, etc.) and the second is the name Gravwell should use. Thus, if we define `Group-Mapping=Gravwell Users:gravwell-users`, if we receive a login token for a user who is a member of the group "Gravwell Users", we will create a local group named "gravwell-users" and add the user to it.
+* `Group-Mapping`: Defines one of the groups which may be automatically created if listed in the user's group memberships. This may be specified multiple times to allow multiple groups. The argument should consist of two names separated by a colon; the first is the SSO server-side name for the group (typically a name for AD FS, a UUID for Azure, etc.) and the second is the name Gravwell should use. Thus, if we define `Group-Mapping=Gravwell Users:gravwell-users`, if we receive a login token for a user who is a member of the group "Gravwell Users", we will create a local group named "gravwell-users" and add the user to it. Two `Group-Mapping` lines can point to the same Gravwell group.
+* `Auto-Group-Mapping` [default: false]: if set to true, Gravwell accepts all groups in the login token. The Gravwell group has the same name as the SSO server-side group, unless a `Group-Mapping` line gives a different name.
+* `Allowed-Group-Pattern`: a glob pattern, for example `gravwell*`. If set, `Auto-Group-Mapping` accepts only the groups whose names match. This may be specified multiple times. If you set this parameter, you must also set `Auto-Group-Mapping=true`, or the webserver does not start.
 
 Gravwell can also enable/disable the administrator flag on user accounts based on additional attributes in the SAML message:
 
@@ -48,6 +50,101 @@ If `Admin-Attribute` is not configured, Gravwell will not modify the user's admi
 ```{note}
 SSO requires TLS certificates to be installed on webservers so that SAML requests can be signed and validated. In HA webserver configurations it is important that the same certificates are installed on all webservers in case SAML identity provider responses are sent to a webserver that did not originate the request. Certificates used for SSO may be self-signed. See [Configuring TLS Certificates](/configuration/certificates) for more information.
 ```
+
+(sso_groups)=
+## SSO Groups
+
+At each SSO login, Gravwell reads the list of groups in the `Groups-Attribute` attribute. Gravwell accepts a group if a `Group-Mapping` line names it, or if `Auto-Group-Mapping` accepts it. Gravwell creates each accepted group that does not exist, and adds the user to it. Gravwell ignores all other groups in the list.
+
+### Accept Groups Automatically
+
+With `Group-Mapping`, each new group on the SSO server needs a new line in `gravwell.conf` and a webserver restart. With `Auto-Group-Mapping`, Gravwell accepts new groups with no configuration change.
+
+To accept all groups in the token:
+
+```
+[SSO]
+	Groups-Attribute=http://schemas.xmlsoap.org/claims/Group
+	Auto-Group-Mapping=true
+```
+
+A user in the SSO groups `gravwell-users` and `soc` gets the Gravwell groups `gravwell-users` and `soc`.
+
+To accept only some groups, add one or more `Allowed-Group-Pattern` lines:
+
+```
+[SSO]
+	Groups-Attribute=http://schemas.xmlsoap.org/claims/Group
+	Auto-Group-Mapping=true
+	Allowed-Group-Pattern=gravwell*
+```
+
+A user in the SSO groups `gravwell-users`, `gravwell-admins`, and `hr` gets the Gravwell groups `gravwell-users` and `gravwell-admins`.
+
+To accept some groups and give one group a different name, add a `Group-Mapping` line:
+
+```
+[SSO]
+	Groups-Attribute=http://schemas.xmlsoap.org/claims/Group
+	Auto-Group-Mapping=true
+	Allowed-Group-Pattern=gravwell*
+	Group-Mapping=Gravwell Users:users
+```
+
+A user in the SSO groups `Gravwell Users` and `gravwell-admins` gets the Gravwell groups `users` and `gravwell-admins`. `Gravwell Users` does not match `gravwell*`, but the `Group-Mapping` line accepts it.
+
+These rules apply:
+
+* A `Group-Mapping` line comes first. It always accepts its group, even if the group name does not match a pattern.
+* Patterns match the name that the SSO server sends, not the Gravwell name. Matches are case-sensitive.
+* In a pattern, `*` also matches `/`. Thus `/gravwell/*` matches the Keycloak group path `/gravwell/admins`.
+* Gravwell uses the group names exactly as the SSO server sends them, with spaces and other characters. If the SSO server sends a group with an empty name, Gravwell skips it and logs a message.
+* `Auto-Group-Mapping` does not add users to a group that an admin made in Gravwell, unless a `Group-Mapping` line points to that group. Gravwell skips the group and logs a message.
+
+### Groups That SSO Login Controls
+
+At each login, Gravwell removes the user from each group that SSO login controls and that the token does not list. SSO login controls these groups:
+
+* Each group that a `Group-Mapping` line points to.
+* Each group that `Auto-Group-Mapping` created or took control of, while `Auto-Group-Mapping` still accepts the group name.
+
+Gravwell does not change the other groups of the user. For example, if an admin adds an SSO user to a group in Gravwell, and SSO login does not control that group, the user stays in it.
+
+```{attention}
+If the token does not contain the `Groups-Attribute` attribute, Gravwell removes the user from all groups that SSO login controls. Azure sends no group list for users with too many groups. See [Group Limit](azure_group_limit) on the Azure page.
+```
+
+### Configuration Changes
+
+All changes to the `[SSO]` section need a webserver restart.
+
+* If you delete a `Group-Mapping` line, SSO login no longer controls that group, and its users stay in it. The exception is a group that `Auto-Group-Mapping` created or took control of, and still accepts.
+* If you turn off `Auto-Group-Mapping`, or change a pattern so that it does not match a group, SSO login no longer controls that group. Its users stay in it. If you turn on `Auto-Group-Mapping` again, SSO login controls the group again.
+* If you delete a group that `Auto-Group-Mapping` created, the next login creates it again. The old shares do not come back. To stop a group, change the pattern, or remove the group from the token on the SSO server.
+
+(sso_group_mapping_change)=
+### Change from Group-Mapping to Auto-Group-Mapping
+
+`Auto-Group-Mapping` takes control of a group when a `Group-Mapping` line points to that group, and `Auto-Group-Mapping` also accepts the group name. This occurs at the first login that lists the group. After that, you can delete the `Group-Mapping` line.
+
+This change is clean only for a line that keeps the SSO group name, for example `Group-Mapping=soc:soc`. Keep each line that gives a different name, for example `Group-Mapping=idp-ops:ops`. If you delete it, the next login creates a new group `idp-ops`, and removes the user from `ops`.
+
+To change from `Group-Mapping` to `Auto-Group-Mapping`:
+
+1. Make sure that each `Group-Mapping` line you want to delete keeps the SSO group name.
+2. If you use `Allowed-Group-Pattern`, make sure that each of these names matches a pattern.
+3. Set `Auto-Group-Mapping=true`, and keep the `Group-Mapping` lines.
+4. Restart the webserver.
+5. Wait until a user in each group logs in. For each group, Gravwell logs "SSO login now manages group". This query shows the groups:
+
+   ```
+   tag=gravwell syslog MsgID~sso.go Message=="SSO login now manages group" Structured.group | table group
+   ```
+
+6. Delete the `Group-Mapping` lines for these groups.
+7. Restart the webserver.
+
+If you delete a line before a login lists its group, `Auto-Group-Mapping` treats the group as a group that an admin made, and skips it. To correct this, add the line again and repeat the procedure.
 
 ## Setting up Keycloak
 
@@ -157,6 +254,16 @@ In gravwell.conf, you'll need to add a `Groups-Attribute` field (`http://schemas
 	Group-Mapping=Gravwell Users:gravwell-users
 ```
 
+To accept all groups with no `Group-Mapping` lines, use `Auto-Group-Mapping` in place of `Group-Mapping` (see [SSO Groups](sso_groups)):
+
+```
+	Groups-Attribute=http://schemas.xmlsoap.org/claims/Group
+	Auto-Group-Mapping=true
+	Allowed-Group-Pattern=Gravwell*
+```
+
+With `Auto-Group-Mapping`, the names that AD FS sends become the Gravwell group names. These names can contain spaces, for example "Gravwell Users". If the claim rule sends qualified names (`DOMAIN\Gravwell Users`) or LDAP distinguished names, these full strings become the Gravwell group names.
+
 ```{note}
 According to the Microsoft spec, the maximum number of groups allowed in a SAML token is 150.
 ```
@@ -204,6 +311,11 @@ If you are having trouble with group mappings, look for the following strings in
 "Removing user from group due to SSO auth"
 "found group mapping for SAML-provided group ID"
 "no group mapping for SAML-provided group ID"
+"skipped SSO group with an empty name"
+"skipped SSO group: a group with this name exists and SSO login does not manage it"
+"SSO login now manages group"
+"Couldn't mark group as SSO managed"
+"failed to remove user from SSO group"
 ```
 
 ```{note}
