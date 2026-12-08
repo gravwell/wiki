@@ -133,7 +133,7 @@ To change from `Group-Mapping` to `Auto-Group-Mapping`:
 
 1. Make sure that each `Group-Mapping` line you want to delete keeps the SSO group name.
 2. If you use `Allowed-Group-Pattern`, make sure that each of these names matches a pattern.
-3. Set `Auto-Group-Mapping=true`, and keep the `Group-Mapping` lines.
+3. Set `Auto-Group-Mapping=true` and `Enable-Verbose-Logging=true`, and keep the `Group-Mapping` lines. You can turn off `Enable-Verbose-Logging` when the change is done.
 4. Restart the webserver.
 5. Wait until a user in each group logs in. For each group, Gravwell logs "SSO login now manages group". This query shows the groups:
 
