@@ -130,7 +130,7 @@ Do not use `Auto-Group-Mapping` with group IDs. It creates one Gravwell group fo
 
 During the change, a login token can contain group IDs or group names. Use two `Group-Mapping` lines for each group, one for the group ID and one for the group name. Both lines point to the same Gravwell group, so users stay in their groups during the change.
 
-1. For each `Group-Mapping` line with a group ID, add a line with the Azure display name of the group. Use the same Gravwell group name:
+1. For each `Group-Mapping` line with a group ID, add a line with the group name that the new claim will send: the display name for a cloud-only group, or the sAMAccountName for a group that is synced from on-premises Active Directory. Use the same Gravwell group name:
 
    ```
    	Group-Mapping=dc4b4166-21d7-11ea-a65f-cfd3443399ee:gravwell-users
