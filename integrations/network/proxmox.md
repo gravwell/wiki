@@ -20,7 +20,7 @@ The steps in this guide were tested on Proxmox VE 9.2.24. The system log steps w
 
 ### System Logs
 
-Proxmox VE writes its logs to the systemd journal. `rsyslog` forwards them to Gravwell Simple Relay, one entry per log message. Fresh installs of Proxmox VE 8.0 and later do not include `rsyslog`; nodes upgraded from earlier releases usually still have it. Run the following as `root` on each Proxmox VE node; every node sends its own logs.
+Proxmox VE writes its logs to the systemd journal. `rsyslog` forwards them to Gravwell Simple Relay, one entry per log message. Fresh installs of Proxmox VE 8.0 and later do not include `rsyslog`; nodes upgraded from earlier releases usually still have it. Run the following as `root` on each Proxmox VE node; every node sends its own logs. Installing `rsyslog` also turns on its default local log files (`/var/log/syslog`, `/var/log/auth.log` and others), which keep a second copy of the journal on the node's disk. If you install it only to forward to Gravwell, you can comment out those rules in `/etc/rsyslog.conf`.
 
 1. Install `rsyslog`. If it is already installed, this changes nothing:
 
