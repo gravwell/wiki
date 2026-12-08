@@ -1,11 +1,11 @@
 # Search
 
-Gravwell is a structure-on-read data lake and the search pipeline is the core of that functionality. This is where the power and flexibility of the platform can be seen: we don't need to know much about the data at collection time. Instead, we can ingest the raw data and assemble a search processing pipeline to turn that raw data into actionable results! This all but eliminates normalizing or massaging data to try and fit specific molds, a common issue with SIEMs. Further, it lets us perform analysis retroactively against older data when new information, techniques, or search modules become available.
+Gravwell is a structure-on-read data lake, and the search pipeline is the core of that design. You don't need to know much about your data when you collect it: ingest it raw, then build a search pipeline that turns it into results. There's little need to normalize data to fit a fixed schema, and you can analyze older data again as new techniques or search modules become available.
 
-The search pipeline is the core of Gravwell's functionality and operates in a similar fashion to the Linux/Unix command line. The Gravwell search query syntax assembles a processing pipeline to search and transform raw data into results. The pipeline modules often consist of at least one extraction module, one or more filtering or processing modules, and a rendering module. For example, the following query fetches data tagged "weather", uses the json module to extract a temperature and location name, then uses the eval module to filter out any entries with temperatures below 50 degrees, then finally uses the table renderer to display the contents of the name and temp fields:
+A query builds a processing pipeline, much like a Linux/Unix shell pipeline. A pipeline usually has at least one extraction module, one or more filtering or processing modules, and a render module. For example, this query fetches entries tagged `weather`, uses the json module to extract a temperature and location name, uses the eval module to keep only entries with temperatures above 50 degrees, and uses the table renderer to display the name and temp fields:
 
 ```gravwell
-tag=weather json main.temp name | eval temp > 20 | table name temp
+tag=weather json main.temp name | eval temp > 50 | table name temp
 ```
 
 ![](weather-extract.png)
@@ -73,26 +73,26 @@ These are all valid queries; if you run a query that is just a tag specification
 
 ### Extraction Modules
 
-Extraction modules are used to pull out fields/values/properties from the raw underlying data. Given entries containing the weather data shown earlier, we can use the following query to pull out the location name and temperature, then show only the entries with a temperature over 50 degrees:
+Extraction modules pull fields out of the raw data. Given the weather entries shown earlier, this query extracts the location name and temperature, then shows only entries with a temperature over 50 degrees:
 
 ```gravwell
 tag=weather json main.temp name | eval temp > 50 | table name temp
 ```
 
-In the example above, the `JSON` module is extracting the values from the raw JSON text and providing them as "Enumerated Values" for any modules further down the pipeline. In other words, this module parses the JSON to extract particular components the user needs. We extract the fields "name" and "temp", the latter being found *within* the "main" field.
+The `json` module parses the raw JSON and provides the requested values as enumerated values to modules further down the pipeline. Here it extracts `name` and `temp`; `temp` is found *within* the `main` field.
 
 The full documentation for these modules can be found at [Extraction Modules](extractionmodules)
 
 #### Filtering
 
-Gravwell extraction modules will typically allow *extracted* items to be *filtered* at extraction time. Filtering lets you drop or pass entries based on whether or not they match particular criteria; see [this page](filtering) for full documentation.
+Most extraction modules can *filter* items as they *extract* them, dropping or passing entries based on whether they match given criteria. See [Inline Filtering](filtering) for details.
 
 
 ### Processing Modules
 
-Processing modules are used to analyze data entries, filter out undesired data, and perform statistical analyses. A search pipeline may include many processing modules, one after another, each operating on the results of the previous module.
+Processing modules analyze entries, filter out unwanted data, and compute statistics. A pipeline may include many processing modules, each operating on the output of the one before it.
 
-In the example shown in the previous section, `eval` is a processing module performing some filtering. Note that many processing modules can be made to operate on a subset of the overall query tags by putting an *additional* tag specification before the module invocation -- something we call Data Fusion. This can be very useful if you need to perform some initial extractions differently:
+In the previous example, `eval` is a processing module doing some filtering. Most modules can be limited to a subset of the query's tags by putting an *additional* tag specification before the module; we call this Data Fusion. It is useful when different tags need different extractions:
 
 ```gravwell
 tag=reddit,hackernews tag=reddit json Body | tag=hackernews json body as Body | eval len(Body) < 20 | table Body
@@ -103,28 +103,28 @@ tag=reddit,hackernews tag=reddit json Body | tag=hackernews json body as Body | 
 
 ### Render Modules
 
-Render modules take the results generated by the search modules and present them to the user graphically. A search pipeline will only include one render module, at the very end of the pipeline.
+Render modules present the results of the search modules. A pipeline has one render module, at the very end.
 
 ```gravwell
 tag=weather json main.temp name | eval temp > 50 | table name temp
 ```
 
-In the example above, "table" is the render module; it has been told to display the contents of the "name" and "temp" Enumerated Values in their own columns.
+Here `table` is the render module; it displays the `name` and `temp` enumerated values in their own columns.
 
 [Click here for complete documentation of render modules](rendermodules)
 
 (enumerated_values)=
 ## Enumerated Values
 
-Enumerated values are special data elements which are created and used within the search pipeline. In the pipeline below, several enumerated values are created.
+Enumerated values are data elements created and used within the search pipeline. The pipeline below creates several:
 
 ```gravwell
 tag=reddit json Body | langfind -e Body | count by lang | sort by count desc | table lang count
 ```
 
-First, the json module parses the JSON in the raw entries and pulls out the "Body" element, storing it in an enumerated value named `Body`. Then the langfind module accesses the `Body` enumerated values and attempts to analyze the language used; it puts the result in a new enumerated value called `lang`. Next, the count module reads the `lang` enumerated values and counts how many times each value appears, storing the results in enumerated values named `count`. The rest of the pipeline sorts the results based on the counts and creates a table from the `lang` and `count` enumerated values.
+The json module pulls the `Body` element out of the raw JSON and stores it in an enumerated value named `Body`. The langfind module reads `Body`, detects its language, and stores the result in a new enumerated value named `lang`. The count module counts how many times each `lang` value appears and stores the results in enumerated values named `count`. The rest of the pipeline sorts by count and builds a table from `lang` and `count`.
 
-You can think of enumerated values as additional fields which are attached to an entry over the course of a query; if we use the netflow module to extract Src and Dst values from the raw DATA field, we add Src and Dst fields to the entry:
+Think of enumerated values as extra fields attached to an entry during a query. Using the netflow module to extract Src and Dst from the raw DATA field adds Src and Dst fields to the entry:
 
 ```gravwell
 tag=netflow netflow Src Dst
@@ -137,30 +137,34 @@ Further examples throughout the documentation should help clarify the use of enu
 (intrinsic_enumerated_values)=
 ## Intrinsic Enumerated Values
 
-Intrinsic Enumerated Values are Enumerated Values which are created at the time of ingest. Intrinsic enumerated values are optionally [created by ingesters](#attach-target) and often contain metadata or pre-processed extractions. Use the [intrinsic](intrinsic/intrinsic) module to work with intrinsic enumerated values.
-
-After extracting an intrinsic enumerated value, they are treated the same as regular enumerated values.
+Intrinsic enumerated values are created at ingest time. Ingesters can optionally [attach them](#attach-target), and they often hold metadata or pre-processed extractions. Use the [intrinsic](intrinsic/intrinsic) module to extract them; after that they behave like any other enumerated value.
 
 Intrinsic EVs are [automatically accelerated](#intrinsic-acceleration-target) when using acceleration.
 
 ## Quoting and tokenizing
 
-When specifying arguments to Gravwell modules, be mindful of special characters. Most modules treat spaces, tabs, newlines, and the following characters as separators: !#$%&'()*+,-./:;<=>?@
+Be careful with special characters in module arguments. Most modules split arguments on whitespace and on these characters: `|` `{` `}` `(` `)` `[` `]` `;` `=` `<` `>` `!` `~` `%` `^` `&` `+` `"` `.` `:` `,` `/`. See the [query specification](spec) for exceptions.
 
-When specifying an argument to a module which contains one of these characters, wrap the argument in double-quotes:
-
-```
-json "search-id"
-```
+If an argument contains whitespace or one of these characters, wrap it in double quotes:
 
 ```
 grep "dank memes"
 ```
 
-You can escape double quote characters if you need to use them, for instance to identify mis-used dialog tags in text you could search for the sequence `",`:
+```
+grep "user=root"
+```
+
+Escape a double quote with a backslash. For instance, to find mis-used dialog tags in text, search for the sequence `",`:
 
 ```
 grep "\","
+```
+
+Text inside backticks is used literally, with no escape processing:
+
+```
+grep `say "hi"`
 ```
 
 ## Macros
@@ -181,7 +185,7 @@ Inner queries generate named resources in the form of `@<identifier>`. These res
 | [dump](/search/dump/dump) | | 
 | [enrich](/search/enrich/enrich) | | 
 | [ipexist](/search/ipexist/ipexist) | Inner queries must use the table module with the `-format ipexist` flag |
-| [iplookup](/search/iplookup/iplookup) | Inner queries must use the table module with the `-format csv` flag |
+| [iplookup](/search/iplookup/iplookup) | |
 | [lookup](/search/lookup/lookup) | |
 | [anko](/search/anko/anko) | Anko scripts can read from named resources |
 
@@ -212,7 +216,7 @@ tag=conns json SrcIP DstIP SrcIPBytes DstIPBytes | lookup -s -v -r @dns SrcIP an
 | table SrcIP DstIP SrcIPBytes DstIPBytes 
 ```
 
-This query uses the `lookup` module drop (via the `-s` and `-v` flags) any entry in our conns data that has a SrcIP that matches a DNS answer. From there we simply create a table of our data. 
+The `-s` and `-v` flags make `lookup` drop any conns entry whose SrcIP matches a DNS answer. The table renderer shows the rest.
 
 We wrap this into a compound query simply by joining the queries together and separating them with a `;`:
 
@@ -238,7 +242,7 @@ Compound queries create ephemeral resources that exist only during the query, ho
 
 It is possible to specify the timeframe in the query, using both relative and concrete time, instead of using the GUI time range picker. This is useful for creating portable queries that contain the exact timeframe needed using only the query itself.
 
-Specifying the search timeframe in the query is done by providing one or both of `start=` and `end=` constraints. These are provided at the beginning of the query, similar to the tag specification. The order of constraints (including the tag specification) does not matter. The `start/end` constraints take a string consisting of an offset or a concrete timestamp. 
+Specifying the search timeframe in the query is done by providing one or both of `start=` and `end=` constraints. These are provided at the beginning of the query, similar to the tag specification. The order of constraints (including the tag specification) does not matter. Each constraint takes exactly one value, which can be a relative offset, a concrete timestamp, or a base time followed by a signed offset. The base time can be a concrete timestamp or one of the time verbs `START`, `END`, and `NOW`.
 
 For example, to search over the last 10 hours, except the last hour, you can specify the time constraints as offset durations:
 
@@ -246,28 +250,7 @@ For example, to search over the last 10 hours, except the last hour, you can spe
 tag=default start=-10h end=-1h json foo | table
 ```
 
-In the example above, we provide a start range of `-10h`, meaning "10 hours in the past from now". Additionally, the end range is `-1h`. Durations consist of a signed offset, and use the following letters as units of time:
-
-| Unit | Description |
-|--------|-------|
-| us | microseconds | 
-| ms | milliseconds | 
-| s | seconds|
-| m | minutes |
-| h | hours |
-| d | days |
-| w | weeks |
-| y | years |
-
-It is also possible to use concrete timestamps. Any timestamp supported by [timegrinder](https://pkg.go.dev/github.com/gravwell/gravwell/v3/timegrinder#pkg-constants) can be interpreted as a concrete timestamp.
-
-For example:
-
-```gravwell
-start="2006-01-02T15:04:05Z" end="2006-01-02T23:04:05Z" tag=default json foo table
-```
-
-The example above uses RFC3339 timestamps to specify a concrete time range.
+In the example above, we provide a start range of `-10h`, meaning "10 hours in the past from now". Additionally, the end range is `-1h`.
 
 If `start=` or `end=` is used individually, the omitted constraint will be interpreted as `NOW`. For example, to simply search over the last hour:
 
@@ -277,29 +260,117 @@ start=-1h tag=default json foo | table
 
 In the example above, the `end=` constraint is omitted, which sets the end of the range to the time at which the query is executed.
 
-Additionally, relative and concrete timestamps can be combined. For example, to search from January 2nd, 2006, up to an hour ago:
-
-```gravwell
-start="2006-01-02T15:04:05Z" end=-1h tag=default json foo table
-```
-
 ```{note}
 If start/end time constraints are provided, the GUI time picker timeframe will be ignored.
 ```
 
-```{note}
-Timeframes are always aligned to one second boundaries. Sub-second timeframes will be automatically rounded down to the second.
+### Relative offsets
+
+A relative offset is one or more duration terms, where a term is a number and a unit. The following letters are used as units of time:
+
+| Unit | Description |
+|--------|-------|
+| ns | nanoseconds |
+| us, µs | microseconds |
+| ms | milliseconds |
+| s | seconds|
+| m | minutes |
+| h | hours |
+| d | days (24 hours) |
+| w | weeks (7 days) |
+| y | years (365 days) |
+
+Units are case insensitive, so `-1h30m` and `-1H30M` are the same offset.
+
+Terms can be combined with no separator between them, and each sign applies only to the term that follows it. Offsets are evaluated left to right, so a sign in the middle of an offset changes direction from that point on:
+
+| Offset | Meaning |
+|---|---|
+| `start=-1h30m` | 90 minutes before the base time |
+| `start=-1h-30m` | 90 minutes before the base time |
+| `start=-1h+30m` | 30 minutes before the base time |
+| `start=-1h30m-10m` | 100 minutes before the base time |
+| `end=END--1h30m` | 90 minutes _after_ the main query end |
+
+A negative offset moves into the past, and a positive offset moves into the future. For an offset that stands on its own, such as `start=-1h`, the sign is optional and an unsigned offset like `start=1h` is positive. An offset that follows `START`, `END`, `NOW`, or a concrete timestamp must carry an explicit sign: `end=END+1h` is valid, `end=END1h` is an error.
+
+Terms may use decimal fractions, in the same form Go's duration parser accepts, so `-1.5h` and `-90m` describe the same offset. Note that `.` terminates an unquoted constraint value, so a fractional offset has to be quoted: `start="-1.5h"` works, while `start=-1.5h` fails to parse.
+
+Numbers are always read as decimal; a leading zero does not make a number octal, so `-010h` is ten hours.
+
+Gravwell searches at one second resolution, so an offset must work out to a whole number of seconds. `-1500ms` and `-1s500ms` are rejected, while `-2000ms` is accepted. An offset large enough to overflow, such as `-200y-200y`, is also rejected rather than silently wrapping around.
+
+### Concrete timestamps
+
+Concrete timestamps are parsed with timegrinder, the same timestamp extraction engine Gravwell uses at ingest, so most common timestamp layouts are understood. A timestamp that is formatted like one of the following examples will be recognized:
+
+| Example | Description |
+|---------|-------------|
+| `"2006-01-02T15:04:05Z"` | RFC3339 |
+| `"2006-01-02T15:04:05.123-07:00"` | RFC3339 with a numeric zone and optional sub-second precision |
+| `"2006-01-02T15:04:05"` | RFC3339 with no zone |
+| `"2006-01-02 15:04:05"` | Date and time |
+| `"2006-1-2 15:04:05"` | Date and time, unpadded |
+| `"01/02/2006 3:04:05 PM"` | The format used by the GUI time picker |
+| `"1-2-2006 15:04:05"` | Gravwell format |
+| `"02-Jan-2006 15:04:05"` | Bind format |
+| `"2006/01/02 15:04:05"` | NGINX format |
+| `1136473445` | Unix seconds |
+| `"2006-01-02T15:04:05-07:00-1h"` | Any of the above, followed by a signed offset |
+
+This is not an exhaustive list; the full set of recognized formats is enumerated in the [timegrinder package documentation](https://pkg.go.dev/github.com/gravwell/gravwell/v3/timegrinder#pkg-constants).
+
+Because the GUI time picker format is supported, a timestamp can be copied directly out of the time picker and pasted into a `start=` or `end=` constraint.
+
+Concrete timestamps should always be enclosed in double quotes. Characters that are common in timestamps -- such as `:`, `/`, `.`, `,`, and spaces -- terminate an unquoted constraint value, which will cause the query to fail to parse. For example:
+
+```gravwell
+start="2006-01-02T15:04:05Z" end="2006-01-02T23:04:05Z" tag=default json foo | table
+```
+
+The example above uses RFC3339 timestamps to specify a concrete time range.
+
+```{attention}
+A timestamp that does not carry a timezone is interpreted as UTC, not as the timezone of the browser or the Gravwell node. The GUI time picker displays timestamps in the timezone selected in the picker, so a timestamp copied from the picker may need to be adjusted, or given an explicit zone, to describe the same moment in time.
 ```
 
 ```{note}
-A negative end time cannot be used without defining an earlier start time.
+Timeframes are always aligned to one second boundaries. A timestamp with sub-second precision is accepted, but the sub-second portion is discarded.
 ```
+
+(combining-relative-and-concrete-time)=
+### Combining relative and concrete time
+
+Relative offsets and concrete timestamps can be combined. For example, to search from January 2nd, 2006, up to an hour ago:
+
+```gravwell
+start="2006-01-02T15:04:05Z" end=-1h tag=default json foo | table
+```
+
+A concrete timestamp can also be used as the base of an offset, just like the `START`, `END`, and `NOW` verbs described in [Time constraint arithmetic](time-constraint-arithmetic). To search the hour leading up to a specific time:
+
+```gravwell
+start="2006-01-02T15:04:05-07:00-1h" end="2006-01-02T15:04:05-07:00" tag=default json foo | table
+```
+
+### Rules and edge cases
+
+The following rules apply to all time constraints:
+
+* The resolved start time must be earlier than the resolved end time, and the resulting timeframe must be at least one second long. For example, `start=-1h end=-1h` is rejected because the timeframe is empty, and `start=-2h end=-10h` is rejected because the start is after the end.
+* A negative end time cannot be used without defining an earlier start time. `end=-1h` on its own resolves the start to the query execution time, which places the start after the end.
+* A time constraint accepts exactly one value. A comma in an unquoted value splits it into multiple values, and a constraint with more than one value is reported as an error in the GUI and ignored elsewhere, which means the query runs over a timeframe you did not ask for. This is another reason to quote concrete timestamps.
+* The entire value must be consumed. Trailing characters, such as `end=START+1hfoo` or `start="2006-01-02T15:04:05Z garbage"`, fail with `invalid time specification: unexpected "..."`.
+* A verb must be followed by a signed offset. `start=NOW` on its own is not a valid constraint, but `start=NOW-0h` is. A concrete timestamp can stand on its own.
+* Write offsets without spaces. A space between a sign and its number, as in `start="START - 2h"`, is an error; `start=START-2h` is the form to use.
+
+A constraint that cannot be parsed at all fails the query with the error `invalid time specification`.
 
 ### Using time constraints in compound queries
 
 The `start` and `end` constraints can also be used in compound queries. When using absolute times in an inner query, the inner query will search over the specified time. 
 
-Otherwise, `start` and `end` constraints in inner queries are always relative to the time range of the main query. For example:
+Otherwise, `start` and `end` constraints in inner queries are always relative to the time range of the main query: an inner `start` offset is relative to the main query's start time, and an inner `end` offset is relative to the main query's end time. For example:
 
 ```gravwell
 @foo{
@@ -313,13 +384,14 @@ tag=gravwell limit 1
 
 In the above example, the main query executes over the last hour. The inner query also has a relative offset, and it is relative to the start time of the main query -- meaning it searches over the last 11 hours (10 hours offset from the main query, which is 1 hour offset from the current time).
 
+(time-constraint-arithmetic)=
 ### Time constraint arithmetic
 
 ```{note}
 START and END always reference the start and end times of the main query regardless of whether they are used in the main query or the inner part of a compound query.
 ```
 
-Time constraints support three verbs: `START`, `END`, and `NOW`, which can be combined with relative offsets to perform simple arithmetic offsets. For example:
+Time constraints support three verbs: `START`, `END`, and `NOW`, which can be combined with relative offsets to perform simple arithmetic offsets. A concrete timestamp can be used in the same position, as described in [Combining relative and concrete time](combining-relative-and-concrete-time). The offset that follows a verb or a timestamp must carry an explicit sign. For example:
 
 ```gravwell
 @foo{
@@ -335,6 +407,8 @@ tag=default dump -r @foo | table
 
 In the above example, the main query has an absolute end time, and a start time that is relative to the end time. Additionally, the inner query uses relative offsets from the main query's start and end times.
 
+A constraint in the main query cannot reference itself, because its value is what is being defined. Using `START` in the main query's `start=` constraint, or `END` in the main query's `end=` constraint, is an error. Constraints in the main query also cannot reference each other circularly: `start=END-1h end=START+1h` is rejected. Inner queries have no such restriction, as `START` and `END` refer to the main query's times, which are already known.
+
 (time-constraint-summary)=
 ### Time constraint summary
 
@@ -342,10 +416,12 @@ Below is a summary of how time constraints work across all forms of use.
 
 | Time constraints | Main query | Inner query |
 |---|---|---|
-| Not set | Use GUI time picker | Use GUI time picker |
+| Not set | Use GUI time picker | Use the main query timeframe |
 | Absolute time | Use absolute time | Use absolute time |
-| Relative | Relative to now | Relative to main query |
-| Arithmetic | Use rules above ±duration | Use rules above ±duration |
+| Relative | `start` and `end` are both relative to the query execution time | `start` is relative to the main query start, `end` is relative to the main query end |
+| NOW±duration | Query execution time ±duration | Query execution time ±duration |
+| START/END±duration | References the other constraint in the main query, self reference is an error | References the main query start/end times |
+| Timestamp±duration | Use absolute time ±duration | Use absolute time ±duration |
 
 ## Comments
 

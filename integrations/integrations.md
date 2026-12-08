@@ -28,28 +28,35 @@ Cisco FTD <network/ciscoftd>
 CoreDNS <network/coredns>
 Corelight <network/corelight>
 Duo <application/duo>
+FleetDM <application/fleetdm>
+Fail2ban <host/fail2ban>
 Fluentd <host/fluentd>
 Fortinet <network/fortinet>
 GitHub <application/github>
 HTTP Ingester <generic/http_ingester>
+IIS <host/iis>
 IPFIX <network/ipfix>
 IPMI <generic/ipmi>
 Jamf <host/jamf>
 Juniper <network/juniper>
+Keycloak <application/keycloak>
 Microsoft Entra ID <cloud/msentra>
-MongoDB <application/mongodb>
+Mimecast <application/mimecast>
+MongoDB Server <application/mongodb>
 Netflow <network/netflow>
 Nginx <application/nginx>
 Office 365 <cloud/office365>
 Okta <application/okta>
 OpenTelemetry <generic/opentelemetry>
 OpenWeatherMap <application/openweathermap>
+OPNsense <network/opnsense>
 Palo Alto <network/paloalto>
 pfSense <network/pfsense>
 PiHole <network/pihole>
 Proxmox VE <network/proxmox>
 SentinelOne <application/sentinelone>
 Suricata <network/suricata>
+Synology <host/synology>
 Syslog <generic/syslog>
 Sysmon <host/sysmon>
 Teleport <application/teleport>
@@ -123,7 +130,7 @@ Zeek <network/zeek>
 :::{grid-item-card}
 :link: network/corelight
 :link-type: doc
-**Corelight** 
+**Corelight**
 :::
 ::::
 
@@ -131,7 +138,7 @@ Zeek <network/zeek>
 :::{grid-item-card}
 :link: network/fortinet
 :link-type: doc
-**Fortinet** 
+**Fortinet**
 :::
 
 :::{grid-item-card}
@@ -143,17 +150,23 @@ Zeek <network/zeek>
 :::{grid-item-card}
 :link: network/juniper
 :link-type: doc
-**Juniper** 
+**Juniper**
 :::
 
 :::{grid-item-card}
 :link: network/netflow
 :link-type: doc
-**Netflow** 
+**Netflow**
 :::
 ::::
 
 ::::{grid} 4
+:::{grid-item-card}
+:link: network/opnsense
+:link-type: doc
+**OPNsense**
+:::
+
 :::{grid-item-card}
 :link: network/paloalto
 :link-type: doc
@@ -171,15 +184,15 @@ Zeek <network/zeek>
 :link-type: doc
 **PiHole**
 :::
+::::
 
+::::{grid} 4
 :::{grid-item-card}
 :link: network/proxmox
 :link-type: doc
 **Proxmox VE**
 :::
-::::
 
-::::{grid} 4
 :::{grid-item-card}
 :link: network/suricata
 :link-type: doc
@@ -214,9 +227,23 @@ Zeek <network/zeek>
 :::
 
 :::{grid-item-card}
+:link: host/fail2ban
+:link-type: doc
+**Fail2ban**
+:::
+
+:::{grid-item-card}
 :link: host/fluentd
 :link-type: doc
 **Fluentd**
+:::
+::::
+
+::::{grid} 4
+:::{grid-item-card}
+:link: host/iis
+:link-type: doc
+**IIS**
 :::
 
 :::{grid-item-card}
@@ -224,15 +251,21 @@ Zeek <network/zeek>
 :link-type: doc
 **Jamf**
 :::
-::::
 
-::::{grid} 4
+:::{grid-item-card}
+:link: host/synology
+:link-type: doc
+**Synology**
+:::
+
 :::{grid-item-card}
 :link: host/sysmon
 :link-type: doc
 **Sysmon**
 :::
+::::
 
+::::{grid} 4
 :::{grid-item-card}
 :link: host/truenas
 :link-type: doc
@@ -275,15 +308,35 @@ Zeek <network/zeek>
 
 ::::{grid} 4
 :::{grid-item-card}
+:link: application/fleetdm
+:link-type: doc
+**FleetDM**
+:::
+
+:::{grid-item-card}
 :link: application/github
 :link-type: doc
 **GitHub**
 :::
 
 :::{grid-item-card}
+:link: application/keycloak
+:link-type: doc
+**Keycloak**
+:::
+
+:::{grid-item-card}
+:link: application/mimecast
+:link-type: doc
+**Mimecast**
+:::
+::::
+
+::::{grid} 4
+:::{grid-item-card}
 :link: application/mongodb
 :link-type: doc
-**MongoDB**
+**MongoDB Server**
 :::
 
 :::{grid-item-card}
@@ -297,15 +350,15 @@ Zeek <network/zeek>
 :link-type: doc
 **Okta**
 :::
-::::
 
-::::{grid} 4
 :::{grid-item-card}
 :link: application/openweathermap
 :link-type: doc
 **Open Weather Map**
 :::
+::::
 
+::::{grid} 4
 :::{grid-item-card}
 :link: application/sentinelone
 :link-type: doc
