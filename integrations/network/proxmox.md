@@ -48,7 +48,7 @@ Proxmox VE writes its logs to the systemd journal. `rsyslog` forwards them to Gr
 
     ```text
     # Forward all syslog messages to Gravwell Simple Relay over TCP, RFC 5424 format.
-    # Messages queue on disk (up to 1 GB) while Simple Relay is unreachable.
+    # While Simple Relay is unreachable, messages are held in memory and spill to disk (up to 1 GB).
     *.* action(
         type="omfwd"
         target="SIMPLE-RELAY-HOST"
@@ -87,7 +87,7 @@ Proxmox VE writes its logs to the systemd journal. `rsyslog` forwards them to Gr
 
     Search for it in Gravwell with `tag=proxmox-system grep gravwell-test | table TIMESTAMP DATA`. TIMESTAMP is shown in UTC (or your Gravwell display timezone) and must match the time in the message header, which carries the node's offset.
 
-`rsyslog` forwards new messages only; it does not send the journal history from before it started. While Simple Relay is unreachable, messages queue on disk under `/var/spool/rsyslog` and are sent when it is back, including across an `rsyslog` restart.
+`rsyslog` forwards new messages only; it does not send the journal history from before it started. While Simple Relay is unreachable, messages are held in memory, spill to disk under `/var/spool/rsyslog` when the memory queue fills, and are saved there when `rsyslog` stops cleanly. They are sent when Simple Relay is back, including across an `rsyslog` restart. Messages still in memory are lost if the node crashes or loses power.
 
 If you previously followed an earlier version of this guide that used `systemd-journal-upload`, stop it so the node does not send its logs twice:
 
@@ -138,6 +138,8 @@ The Proxmox VE API proxy, `pveproxy`, writes every web interface and API request
 
     The `ruleset` sends these lines only to this listener, not with the system logs.
 
+    If another file already loads `imfile`, delete the `module(load="imfile")` line, or step 2 reports an error. To check, run `grep -rn imfile /etc/rsyslog.conf /etc/rsyslog.d/`.
+
 2. Check the configuration. The output ends with `End of config validation run. Bye.` and shows no error lines:
 
     ```bash
@@ -158,7 +160,7 @@ The Proxmox VE API proxy, `pveproxy`, writes every web interface and API request
 
     Search for it in Gravwell with `tag=proxmox-access grep gravwell-test | table TIMESTAMP DATA`. The line ends in `401`, because the request carries no login.
 
-The first time `rsyslog` reads the file, it starts at the end, so earlier contents are not sent. After that it remembers its position: if you remove this file and later restore it, the lines written in between are sent when `rsyslog` restarts. It follows the file when Proxmox VE rotates it.
+The first time `rsyslog` reads the file, it starts at the end, so earlier contents are not sent. After that it remembers its position: if you remove this file and later restore it, the lines written in between are sent when `rsyslog` restarts. It follows the file when Proxmox VE rotates it. These lines get the time `rsyslog` read them, not the time of the request; the request time is in brackets in each line.
 
 To stop forwarding, remove the file and restart `rsyslog`:
 
@@ -208,7 +210,7 @@ In the Proxmox web interface, go to **Datacenter** > **Metric Server** > **Add**
 
 ![image](images/proxmox_opentelemetry.png)
 
-Proxmox VE sends every metric every 10 seconds, and Gravwell stores each data point as one entry, so the volume grows with the number of virtual machines, containers and storages. For example, a node with 45 VMs, 22 containers and 4 storages sends about 3,300 data points every 10 seconds. That is about 29 million entries and about 1.3 GB on disk per day. Set the well's retention with this in mind.
+Proxmox VE sends every metric every 10 seconds, and Gravwell stores each data point as one entry, so the volume grows with the number of virtual machines, containers and storages. For example, a node with 45 VMs, 22 containers and 4 storages sends about 3,300 data points every 10 seconds. That is about 29 million entries per day. Disk use depends on your data, and `Encode-As-JSON=true` (in the sample below) increases it, so check the well's size after a day and set its retention with this in mind.
 
 ## Gravwell Configuration
 
@@ -264,7 +266,7 @@ Create or edit: `/opt/gravwell/etc/gravwell_http_ingester.conf.d/proxmox.conf`
     URL="/proxmox/v1/metrics"        # OTLP metrics endpoint with a Proxmox-specific prefix
     Tag-Name="proxmox-metrics"       # Tag for ingested metrics
     Ignore-Timestamps=false          # Use timestamps from OTLP data
-    Encode-As-JSON=true              # Encode metrics as JSON and include in the entry DATA
+    Encode-As-JSON=true              # Encode metrics as JSON and include in the entry DATA, (increases storage requirements)
 ```
 
 ```{note}
