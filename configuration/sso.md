@@ -262,7 +262,7 @@ To accept groups with no `Group-Mapping` lines, add `Auto-Group-Mapping` (see [S
 	Allowed-Group-Pattern=Gravwell*
 ```
 
-With `Auto-Group-Mapping`, the names that AD FS sends become the Gravwell group names. These names can contain spaces, for example "Gravwell Users". If the claim rule sends qualified names (`DOMAIN\Gravwell Users`) or LDAP distinguished names, these full strings become the Gravwell group names.
+With `Auto-Group-Mapping`, the names that AD FS sends become the Gravwell group names. These names can contain spaces, for example "Gravwell Users". If the claim rule sends qualified names (`DOMAIN\Gravwell Users`) or LDAP distinguished names, these full strings become the Gravwell group names. If you use `Allowed-Group-Pattern`, the pattern must match the full string. The pattern `Gravwell*` above does not match these names; use a pattern such as `*Gravwell*`.
 
 ```{note}
 According to the Microsoft spec, the maximum number of groups allowed in a SAML token is 150.
