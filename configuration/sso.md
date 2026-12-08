@@ -254,7 +254,7 @@ In gravwell.conf, you'll need to add a `Groups-Attribute` field (`http://schemas
 	Group-Mapping=Gravwell Users:gravwell-users
 ```
 
-To accept groups with no `Group-Mapping` lines, use `Auto-Group-Mapping` in place of `Group-Mapping` (see [SSO Groups](sso_groups)):
+To accept groups with no `Group-Mapping` lines, add `Auto-Group-Mapping` (see [SSO Groups](sso_groups)). For a new deployment, you can use it in place of `Group-Mapping`. For an existing deployment, keep the `Group-Mapping` lines and follow [Change from Group-Mapping to Auto-Group-Mapping](sso_group_mapping_change):
 
 ```
 	Groups-Attribute=http://schemas.xmlsoap.org/claims/Group
