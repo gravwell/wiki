@@ -85,7 +85,7 @@ Gravwell can automatically create groups and add SSO users to these groups as [d
 
 ![](groups.png)
 
-By default, Azure sends group object IDs (UUIDs), not group names. Azure can send group names only for the groups that are assigned to the Gravwell application. Use group names if you can, because then you can use `Auto-Group-Mapping`.
+By default, Azure sends group object IDs (UUIDs), not group names. Azure can send cloud-only group display names only for the groups that are assigned to the Gravwell application. For groups that Microsoft Entra Connect syncs from on-premises Active Directory, Azure can send the sAMAccountName with the "Security groups" or "All groups" option, and you do not need to assign the groups to the application. Use group names if you can, because then you can use `Auto-Group-Mapping`.
 
 (azure_group_names)=
 ### Send Group Names
