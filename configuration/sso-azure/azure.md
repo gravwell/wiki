@@ -115,7 +115,7 @@ See the Microsoft documentation, [Configure group claims for applications](https
 
 ### Send Group IDs
 
-If you cannot assign groups to the application, Azure must send group IDs. Map each Azure group ID to a Gravwell group name with a `Group-Mapping` line. If you have a group with Azure Object ID = dc4b4166-21d7-11ea-a65f-cfd3443399ee that you want to be named "gravwell-users", add this to your `gravwell.conf`'s SSO section:
+If Azure cannot send group names for your groups, it sends group IDs. Map each Azure group ID to a Gravwell group name with a `Group-Mapping` line. If you have a group with Azure Object ID = dc4b4166-21d7-11ea-a65f-cfd3443399ee that you want to be named "gravwell-users", add this to your `gravwell.conf`'s SSO section:
 
 ```
 	Groups-Attribute=http://schemas.microsoft.com/ws/2008/06/identity/claims/groups
