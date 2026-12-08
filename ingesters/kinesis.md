@@ -9,7 +9,9 @@ myst:
 
 Gravwell provides an ingester capable of fetching entries from Amazon's [Kinesis Data Streams](https://aws.amazon.com/kinesis/data-streams/) service. The ingester can process multiple Kinesis streams at a time, with each stream composed of many individual shards. The process of setting up a Kinesis stream is outside the scope of this document, but in order to configure the Kinesis ingester for an existing stream you will need:
 
-* An AWS access key (ID number & secret key)
+* AWS credentials
+  - An access key (ID & secret key)
+	- An IAM role attached to the EC2 instance that runs the ingester (see [Credentials-Type Authentication Options](kinesis_credentials_type))
 * The region in which your stream resides
 * The name of the stream itself
 
@@ -67,11 +69,12 @@ Pipe-Backend-Target=/opt/gravwell/comms/pipe #a named pipe connection, this shou
 Log-Level=ERROR #options are OFF INFO WARN ERROR
 State-Store-Location=/opt/gravwell/etc/kinesis_ingest.state
 
+# Credentials type: static (default), environment, or ec2role
+#   On an EC2 instance with an IAM role, set ec2role and remove the keys below
+Credentials-Type=static
 # This is the access key *ID* to access the AWS account
 AWS-Access-Key-ID=REPLACEMEWITHYOURKEYID
 # This is the secret key which is only displayed once, when the key is created
-#   Note: This option is not required if running in an AWS instance (the AWS
-#         the AWS SDK handles that)
 AWS-Secret-Access-Key=REPLACEMEWITHYOURKEY
 
 [KinesisStream "stream1"]
@@ -87,10 +90,12 @@ Note the `State-Store-Location` option. This sets the location of a state file w
 
 You will need to set at least the following fields before starting the ingester:
 
-* `AWS-Access-Key-ID` - this is the ID of the AWS access key you wish to use
-* `AWS-Secret-Access-Key` - this is the secret access key itself
+* `AWS-Access-Key-ID` - this is the ID of the AWS access key you wish to use (`static` credentials only)
+* `AWS-Secret-Access-Key` - this is the secret access key itself (`static` credentials only)
 * `Region` - the region in which the kinesis stream resides
 * `Stream-Name` - the name of the kinesis stream
+
+With `Credentials-Type=environment` or `Credentials-Type=ec2role`, leave out the access keys. See [Credentials-Type Authentication Options](kinesis_credentials_type).
 
 You can configure multiple `KinesisStream` sections to support multiple different Kinesis streams.
 
@@ -112,3 +117,32 @@ By default, the Kinesis ingester will use the default AWS endpoint when establis
 	Stream-Name=MyKinesisStreamName	
 	Iterator-Type=TRIM_HORIZON
 ```
+
+(kinesis_credentials_type)=
+## Credentials-Type Authentication Options
+
+The Kinesis ingester supports multiple authentication methods, set with the `Credentials-Type` field in the `[Global]` section. One set of credentials serves every `KinesisStream`. By default, the `static` method is used, which requires that you set the `AWS-Access-Key-ID` and `AWS-Secret-Access-Key` fields.
+
+| Credential Type | Description |
+|-----------------|-------------|
+| static          | Default credential type. Uses the `AWS-Access-Key-ID` and `AWS-Secret-Access-Key` fields set in `[Global]`. |
+| environment     | Uses the default credential chain of the AWS SDK: environment variables, shared config files and profiles, and the EC2 instance profile. See Environment Credentials below. |
+| ec2role         | Uses the IAM role of the EC2 instance profile. See EC2 Role Credentials below. |
+
+The values are case-sensitive. The ingester checks `Credentials-Type` only when it starts, so `-validate` does not report a bad value. At startup, it logs `obtaining credentials` and exits if the value is unknown (`invalid Credentials-Type "<value>"`), or if `static` is used and a key is missing (`missing ID` or `missing secret`).
+
+```{include} aws_credentials_template
+```
+
+### Required Permissions
+
+Whichever credential type you use, the identity needs the following permissions:
+
+| Resource             | Permissions |
+|----------------------|-------------|
+| `KinesisStream`      | `kinesis:DescribeStream`, `kinesis:GetShardIterator` and `kinesis:GetRecords` on the stream |
+| Customer managed key | `kms:Decrypt` on the KMS key that encrypts the stream |
+
+### Streams in Another Account
+
+The ingester names a stream by `Stream-Name`, which AWS resolves in the account of the credentials. To read a stream in another account, assume a role in that account as described in Assuming a Role with a Profile above.

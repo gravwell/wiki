@@ -28,6 +28,7 @@ Cisco FTD <network/ciscoftd>
 CoreDNS <network/coredns>
 Corelight <network/corelight>
 Duo <application/duo>
+FleetDM <application/fleetdm>
 Fail2ban <host/fail2ban>
 Fluentd <host/fluentd>
 Fortinet <network/fortinet>
@@ -41,7 +42,7 @@ Juniper <network/juniper>
 Keycloak <application/keycloak>
 Microsoft Entra ID <cloud/msentra>
 Mimecast <application/mimecast>
-MongoDB <application/mongodb>
+MongoDB Server <application/mongodb>
 Netflow <network/netflow>
 Nginx <application/nginx>
 Office 365 <cloud/office365>
@@ -52,7 +53,7 @@ OPNsense <network/opnsense>
 Palo Alto <network/paloalto>
 pfSense <network/pfsense>
 PiHole <network/pihole>
-Proxmox <network/proxmox>
+Proxmox VE <network/proxmox>
 SentinelOne <application/sentinelone>
 Suricata <network/suricata>
 Synology <host/synology>
@@ -189,7 +190,7 @@ Zeek <network/zeek>
 :::{grid-item-card}
 :link: network/proxmox
 :link-type: doc
-**Proxmox**
+**Proxmox VE**
 :::
 
 :::{grid-item-card}
@@ -307,6 +308,12 @@ Zeek <network/zeek>
 
 ::::{grid} 4
 :::{grid-item-card}
+:link: application/fleetdm
+:link-type: doc
+**FleetDM**
+:::
+
+:::{grid-item-card}
 :link: application/github
 :link-type: doc
 **GitHub**
@@ -323,15 +330,15 @@ Zeek <network/zeek>
 :link-type: doc
 **Mimecast**
 :::
-
-:::{grid-item-card}
-:link: application/mongodb
-:link-type: doc
-**MongoDB**
-:::
 ::::
 
 ::::{grid} 4
+:::{grid-item-card}
+:link: application/mongodb
+:link-type: doc
+**MongoDB Server**
+:::
+
 :::{grid-item-card}
 :link: application/nginx
 :link-type: doc
@@ -349,15 +356,15 @@ Zeek <network/zeek>
 :link-type: doc
 **Open Weather Map**
 :::
+::::
 
+::::{grid} 4
 :::{grid-item-card}
 :link: application/sentinelone
 :link-type: doc
 **SentinelOne**
 :::
-::::
 
-::::{grid} 4
 :::{grid-item-card}
 :link: application/teleport
 :link-type: doc
