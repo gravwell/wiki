@@ -1235,6 +1235,16 @@ Default Value:
 Example:		`Group-Mapping=Gravwell:gravwell-users`  
 Description:	Defines one of the groups which may be automatically created if listed in the user's group memberships. This may be specified multiple times to allow multiple groups. The argument should consist of two names separated by a colon; the first is the SSO server-side name for the group (typically a name for AD FS, a UUID for Azure, etc.) and the second is the name Gravwell should use. Thus, if we define `Group-Mapping=Gravwell Users:gravwell-users`, if we receive a login token for a user who is a member of the group "Gravwell Users", we will create a local group named "gravwell-users" and add the user to it.
 
+### **Auto-Group-Mapping**
+Default Value:	false  
+Example:		`Auto-Group-Mapping=true`  
+Description:	If set to true, Gravwell will accept every group in the login token. The Gravwell group will have the same name as the SSO server-side group, unless a `Group-Mapping` line gives a different name. See [SSO Groups](sso_groups) for the rules.
+
+### **Allowed-Group-Pattern**
+Default Value:	  
+Example:		`Allowed-Group-Pattern=gravwell*`  
+Description:	Specifies a glob pattern. If set, `Auto-Group-Mapping` will accept only the groups whose names match. This may be specified multiple times. If this parameter is set, `Auto-Group-Mapping=true` must also be set, or the webserver will not start.
+
 ## Cloud Archive Configuration
 
 Gravwell can be configured to archive data shards to a remote Cloud Archive server before deleting them, via the `Archive-Deleted-Shards` parameter on individual wells. The `[Cloud-Archive]` configuration section defines information about the Cloud Archive server to enable this.
