@@ -79,16 +79,14 @@ curl --header "Gravwell-Token: rQ_e-7I8xRgeFYJpWzqMdEu391HCTC0QYvvJl_fp9YNXNquAc
     "GID": 2,
     "UserQuery": "tag=zeek* stats count by TAG | table",
     "EffectiveQuery": "tag=zeek* stats count by TAG | table",
-    "Launched": "2022-03-27T17:26:01.88726136Z",
-    "Synced": true
+    "Launched": "2022-03-27T17:26:01.88726136Z"
   },
   {
     "UID": 1,
     "GID": 2,
     "UserQuery": "tag=netflow",
     "EffectiveQuery": "tag=netflow",
-    "Launched": "2022-03-25T21:41:03.199249724Z",
-    "Synced": true
+    "Launched": "2022-03-25T21:41:03.199249724Z"
   },
 ]
 ```
