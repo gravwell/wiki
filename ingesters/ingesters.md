@@ -560,11 +560,30 @@ Most ingesters attempt to apply a timestamp to each entry by extracting a timest
 * `Assume-Local-Timezone` (boolean): By default, if a timestamp does not include a time zone the ingester will assume it is a UTC timestamp. Setting `Assume-Local-Timezone=true` will make the ingester instead assume whatever the local computer's timezone is. This is mutually exclusive with the Timezone-Override option.
 * `Timezone-Override` (string): Setting `Timezone-Override` tells the ingester that timestamps which don't include a timezone should be parsed in the specified timezone. Thus `Timezone-Override=US/Pacific` would tell the ingester to treat incoming timestamps as if they were in US Pacific time. See [this page](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) for a complete list of acceptable timezone names (in the 'TZ database name' column). Mutually exclusive with Assume-Local-Timezone.
 * `Timestamp-Format-Override` (string): This parameter tells the ingester to look for a specific timestamp format in the data, e.g. `Timestamp-Format-Override="RFC822"`. Refer to [the timegrinder documentation](https://pkg.go.dev/github.com/gravwell/gravwell/v3/timegrinder) for a full list of possible overrides, with examples.
-* `Timestamp-Max-Past-Delta`, `Timestamp-Max-Future-Delta` (string): If set to a valid duration (e.g. "24h"), defines a maximum duration into the past or future for timestamps parsed by timegrinder. Timestamps outside that window are ignored; timegrinder will attempt to find another valid timestamp within the allowable window, otherwise the entry will receive the current timestamp. This can be particularly useful when entries contain multiple timestamps in the same format and the "wrong" one can appear first, e.g. `{"CreationTime": "2019-03-01T12:34:56Z", "EventTime": "2025-02-20T11:10:22Z"}`.
+* `Timestamp-Max-Past-Delta`, `Timestamp-Max-Future-Delta` (string): If set to a valid duration (e.g. "24h"), defines a maximum duration into the past or future for timestamps parsed by timegrinder. Timestamps outside that window are ignored; timegrinder will attempt to find another valid timestamp within the allowable window, otherwise the entry will receive the current timestamp. This can be particularly useful when entries contain multiple timestamps in the same format and the "wrong" one can appear first, e.g. `{"CreationTime": "2019-03-01T12:34:56Z", "EventTime": "2025-02-20T11:10:22Z"}`. Unlike the options above, these two are set in the `[Global]` section and apply to every data consumer in the ingester. Most ingesters have no window unless you set one; the exceptions are listed in [Default Timestamp Windows](default_timestamp_windows).
 
 The Kinesis and Google Pub/Sub ingesters do not provide the `Ignore-Timestamps` option. Kinesis and Pub/Sub include an arrival timestamp with every entry; by default, the ingesters will use that as the Gravwell timestamp. If `Parse-Time=true` is specified in the data consumer definition, the ingester will instead attempt to extract a timestamp from the message body. See these ingesters' respective sections for additional information.
 
 Custom timestamp formats are supported on many ingesters, see [Custom Time Formats](/ingesters/customtime/customtime) for more information.
+
+(default_timestamp_windows)=
+### Default Timestamp Windows
+
+Some ingesters and preprocessors take the timestamp from a value that the sender supplies, such as the `time` field of a Splunk HEC event or the export time in a Netflow header. A sender with a wrong clock, or one that sends `0` or milliseconds where seconds are expected, can put entries decades in the past or future, where searches over recent data will not find them. As a safety clamp, these ingesters and preprocessors only use a timestamp that falls inside a window around the current time, even if you have not set `Timestamp-Max-Past-Delta` or `Timestamp-Max-Future-Delta`:
+
+| Ingester or preprocessor | Default past limit | Default future limit | When a timestamp is outside the window | To change the window | To turn the window off |
+|--------------------------|--------------------|----------------------|----------------------------------------|----------------------|------------------------|
+| [HTTP ingester](http_timestamps) `HEC-Compatible-Listener` and `Amazon-Firehose-Listener` blocks (5.10.4 and later) | 1 year | 24 hours | The entry gets the arrival time. The supplied value is kept in the `original_timestamp` enumerated value. | Set `Timestamp-Max-Past-Delta` or `Timestamp-Max-Future-Delta` in `[Global]` | Set the delta to `0` in `[Global]` |
+| [Netflow ingester](netflow_timestamps) collectors (5.10.4 and later) | 8 hours | 1 hour | The entry gets the arrival time. | Set `Timestamp-Max-Past-Delta` or `Timestamp-Max-Future-Delta` in `[Global]` | Set the delta to `0` in `[Global]`, or set `Disable-Timestamp-Control=true` on a collector |
+| [jsontimeextract](/ingesters/preprocessors/jsontimeextract), [regextimestamp](/ingesters/preprocessors/regextimestamp), [ciscoise](/ingesters/preprocessors/ciscoise), [corelight](/ingesters/preprocessors/corelight), and `vpc` (Amazon VPC flow logs) preprocessors | 1 year | 24 hours | The extracted timestamp is not applied; the entry keeps the timestamp it already had. | Set `Timestamp-Max-Past-Delta` or `Timestamp-Max-Future-Delta` in the preprocessor block | Not possible; set a delta large enough to cover your data |
+
+The window is measured from the clock of the system running the ingester when the entry arrives, so keep that clock synchronized.
+
+Setting only one delta changes only that side of the window; the other side keeps its default. The deltas are durations such as `90m`, `720h`, or `17520h`. The largest unit is the hour (`h`), so write one year as `8760h`.
+
+If you backfill or replay older data through one of these ingesters or preprocessors, raise or turn off the past limit first. Otherwise, the old entries are stamped with the time they arrive (or, for the preprocessors, keep the timestamp the ingester gave them).
+
+`Ignore-Timestamps=true` is a different setting: it stamps every entry with the arrival time, whatever timestamp it carries.
 
 (source-override)=
 ## Source-Override
