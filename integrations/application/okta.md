@@ -237,7 +237,7 @@ Remember to restart the service to apply the new config:
 ### Troubleshooting
 
 * **`invalid_client: The client_assertion JWT kid is invalid.`** `Private-Key-ID` is wrong, or it is missing while the app has more than one active key. Okta logs these under "unknown client" with the reason `client_assertion_invalid_kid`, so a System Log filter on the app's client ID does not show them.
-* **A failed token request every minute.** The Hosted Runner restarts a stopped ingester every minute, so a bad key, a removed key or a deactivated app leaves one failed token request per minute in the Okta System Log until it is fixed.
+* **A failed token request every minute.** The ingester keeps running and retries the System Log every minute, so a bad key, a removed key or a deactivated app leaves about one failed token request per minute in the Okta System Log until it is fixed. A fix on the Okta side takes effect at the next retry, with no restart needed.
 * **A missing scope.** Okta still issues a token without it. The ingester logs a warning naming the scope, and the Users API returns 403 `insufficient_scope`.
 * **Three DPoP events per token request.** When the app requires DPoP, Okta logs a missing-proof failure, a nonce challenge and the grant for each token request. This is normal.
 
