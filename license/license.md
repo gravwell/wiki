@@ -100,7 +100,7 @@ Here is a handy table that explains the events leading up to and after license e
 
 <img src="/_static/favicon.ico" alt="gravwell managed" width="20"/> - Gravwell managed
 
-† - third-party AI providers only (`Third-Party-Provider=true`); Gravwell hosted AI services are not available
+† - third-party AI providers only (`Third-Party-Provider=true` or `Provider=bedrock`); Gravwell hosted AI services are not available
 
 (free-edition-feature-availability-warnings)=
 ## Free Edition Feature Availability Warnings
