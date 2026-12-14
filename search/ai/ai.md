@@ -64,7 +64,7 @@ Because search entries may contain sensitive data, administrators may wish to li
 (remote-ai-services)=
 ## Remote AI Services
 
-When Gravwell's Artificial Intelligence (AI) feature is enabled and any user converses with the AI, their messages and any attached search entries are sent to a remote service for processing. Gravwell will send requests to the remote system specified in its [system configuration](#ai-server-url). The service is either Gravwell-hosted (`https://api.gravwell.ai/`) or a third-party OpenAI-compatible endpoint.
+When Gravwell's Artificial Intelligence (AI) feature is enabled and any user converses with the AI, their messages and any attached search entries are sent to a remote service for processing. Gravwell will send requests to the remote system specified in its [system configuration](#ai-server-url). The service is either Gravwell-hosted (`https://api.gravwell.ai/`), a third-party OpenAI-compatible endpoint, or [Amazon Bedrock](#bedrock-setup) in your own AWS account.
 
 ### Gravwell-hosted AI services
 
@@ -255,6 +255,153 @@ The Microsoft Azure OpenAI endpoints have slightly different URL paths and usage
 	Model="Kimi-K2-Test-Deployment"
 	Include-Header="Authorization: Bearer <your-azure-openai-api-key>"
 ```
+
+(bedrock-setup)=
+### Configuring Amazon Bedrock
+
+Gravwell can serve Logbot from [Amazon Bedrock](https://aws.amazon.com/bedrock/) in your own AWS account. With `Provider=bedrock`, Gravwell sends chat requests to the Bedrock [Converse API](https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html) in place of an OpenAI-compatible endpoint.
+
+Chat messages and attached search entries go to Bedrock in your AWS account, not to the Gravwell-hosted service. For the AI license check, Bedrock counts as a third-party provider, the same as `Third-Party-Provider`.
+
+The following parameters in the `[AI]` section of `gravwell.conf` configure Bedrock:
+
+| Parameter | Description |
+|-----------|-------------|
+| [`Provider`](ai-provider) | Must be set to `bedrock`. |
+| `Model` | Required. A Bedrock model ID, or an inference profile ID or ARN, such as `us.amazon.ergo-1.0`. |
+| `AWS-Region` | Required. The region of the Bedrock runtime, such as `us-east-2`. |
+| `AWS-API-Key` | Optional. A Bedrock API key. Leave it out to use the default AWS credential chain, such as the EC2 instance profile. |
+| `AWS-Endpoint` | Optional. A `bedrock-runtime` endpoint that overrides the one for `AWS-Region`, such as a VPC interface endpoint. `https://` is required with an `AWS-API-Key`. |
+| `Max-AI-Tokens` | Defaults to `8192` with Bedrock. Must not exceed the model's output token limit. See [Setting Max-AI-Tokens](#setting-max-ai-tokens). |
+| `Max-AI-Context-Tokens` | Defaults to `200000` with Bedrock. Set it to the model's context window. |
+| `System-Prompt-File` | Optional path to a file containing a custom system prompt for all Logbot conversations. |
+
+`AI-Server-URL`, `Third-Party-Provider` and `Include-Header` are not used with Bedrock. The webserver refuses to start if any of them is set together with `Provider=bedrock`.
+
+#### Authentication
+
+Gravwell supports two ways to authenticate to Bedrock: the default AWS credential chain, such as an EC2 instance profile, and a Bedrock API key. Assuming a role and static access keys are not supported.
+
+**EC2 instance profile.** When `AWS-API-Key` is not set, Gravwell signs requests (SigV4) with credentials from the default AWS credential chain. On EC2, the chain ends at the instance profile, which Gravwell reads from the instance metadata service (IMDSv2). The temporary credentials are refreshed automatically. This is the recommended method on EC2, because there is no key to store or rotate.
+
+```
+[AI]
+	Enable=true
+	Provider=bedrock
+	Model="us.amazon.ergo-1.0"
+	AWS-Region=us-east-2
+```
+
+**Bedrock API key.** Set `AWS-API-Key` to a [Bedrock API key](https://docs.aws.amazon.com/bedrock/latest/userguide/api-keys.html). Gravwell sends it as a bearer token in place of a SigV4 signature. A configured `AWS-API-Key` takes precedence over the `AWS_BEARER_TOKEN_BEDROCK` environment variable. If `AWS-API-Key` is not set but `AWS_BEARER_TOKEN_BEDROCK` is set in the webserver's environment, Gravwell uses that key.
+
+```
+[AI]
+	Enable=true
+	Provider=bedrock
+	Model="us.amazon.ergo-1.0"
+	AWS-Region=us-east-2
+	AWS-API-Key="<your-bedrock-api-key>"
+```
+
+Restart the webserver (`systemctl restart gravwell_webserver.service`) to apply the change.
+
+(bedrock-iam-policy)=
+#### IAM policy
+
+Bedrock has no `bedrock:Converse` action. The Converse API is authorized by `bedrock:InvokeModel`, and its streaming form, `ConverseStream`, by `bedrock:InvokeModelWithResponseStream`. Grant both to the instance profile's role, or to the IAM identity that the API key belongs to.
+
+When `Model` is a cross-region inference profile, such as `us.amazon.ergo-1.0`, the policy must cover the inference profile in `AWS-Region` and its foundation model in every destination region of the profile. The following policy allows the `us.amazon.ergo-1.0` profile in `us-east-2`; replace `<account-id>` with your AWS account ID:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "GravwellLogbot",
+      "Effect": "Allow",
+      "Action": [
+        "bedrock:InvokeModel",
+        "bedrock:InvokeModelWithResponseStream"
+      ],
+      "Resource": [
+        "arn:aws:bedrock:us-east-2:<account-id>:inference-profile/us.amazon.ergo-1.0",
+        "arn:aws:bedrock:*::foundation-model/amazon.ergo-1.0"
+      ]
+    }
+  ]
+}
+```
+
+To list the destination regions and foundation model ARNs of an inference profile, run:
+
+```bash
+aws bedrock get-inference-profile --region us-east-2 \
+  --inference-profile-identifier us.amazon.ergo-1.0 \
+  --query 'models[].modelArn'
+```
+
+You can list those ARNs in place of the `*` region wildcard. When `Model` is a foundation model ID rather than an inference profile, the resource is that model's ARN in `AWS-Region`.
+
+An API key also needs `bedrock:CallWithBearerToken`. Add this statement to the policy of the IAM identity that the key belongs to:
+
+```json
+    {
+      "Sid": "GravwellLogbotAPIKey",
+      "Effect": "Allow",
+      "Action": "bedrock:CallWithBearerToken",
+      "Resource": "*"
+    }
+```
+
+(bedrock-model-access)=
+#### Model access
+
+Access to a model is granted to the AWS account separately from IAM. Amazon models need no extra step. Some other providers' models need a one-time step in the Bedrock console before the first request, such as Anthropic's use-case form, or a subscription for models sold through AWS Marketplace. Until then, requests fail with an access denied error.
+
+#### Networking
+
+- **Proxy:** Bedrock requests follow the webserver's proxy environment (`HTTPS_PROXY`, `NO_PROXY`). The instance metadata lookup does too, so behind an HTTP proxy, add `169.254.169.254` to `NO_PROXY`. Otherwise the instance profile lookup goes through the proxy and fails.
+- **Instance metadata hop limit:** Gravwell running directly on an EC2 host works with the default IMDS hop limit of 1. Gravwell in a container on EC2 needs a hop limit of 2:
+
+  ```bash
+  aws ec2 modify-instance-metadata-options --instance-id <instance-id> \
+    --http-put-response-hop-limit 2
+  ```
+
+- **VPC interface endpoint:** to reach Bedrock without leaving your VPC, create an interface endpoint for `bedrock-runtime` and set `AWS-Endpoint` to its URL.
+
+#### Health check
+
+Bedrock has no model list to query, so Logbot's health check sends a short `ConverseStream` request to the configured model, with `Max-AI-Tokens` as its output limit. The check therefore also fails if `Max-AI-Tokens` exceeds the model's output limit.
+
+Each health check is a billed model call. A successful check is cached for one minute; a failed check is not cached.
+
+#### Troubleshooting
+
+If any `[AI]` setting is invalid, the webserver refuses to start and reports one of the following errors:
+
+| Error | Cause and fix |
+|-------|---------------|
+| `unknown AI Provider ...` | `Provider` is set to a value other than `bedrock`. |
+| `AWS-Region, AWS-API-Key and AWS-Endpoint require Provider=bedrock` | An `AWS-*` setting is set without `Provider=bedrock`. |
+| `Provider=bedrock and Third-Party-Provider cannot both be set` | Remove `Third-Party-Provider`. |
+| `AI-Server-URL is not used with Provider=bedrock ...` | Remove `AI-Server-URL`. To override the Bedrock endpoint, set `AWS-Endpoint`. |
+| `Include-Header is not used with Provider=bedrock` | Remove `Include-Header`. To use an API key, set `AWS-API-Key`. |
+| `Model is required with Provider=bedrock` | Set `Model`. |
+| `AWS-Region is required with Provider=bedrock` | Set `AWS-Region`. |
+| `invalid AWS-Endpoint ...` | `AWS-Endpoint` must be an `http://` or `https://` URL, and `https://` with an `AWS-API-Key`. |
+| `AWS-API-Key contains characters that cannot be sent in an HTTP header` | Check that `AWS-API-Key` holds only the key, without quotes or line breaks inside it. |
+
+If the health check or a chat request fails, the webserver reports one of the following errors. Each is followed by the AWS error and its request ID.
+
+| Error | Cause and fix |
+|-------|---------------|
+| `Bedrock denied access to model ...` | The account has not been granted access to the model (see [Model access](#bedrock-model-access)), or the IAM policy is missing an action or resource (see [IAM policy](#bedrock-iam-policy)). |
+| `Bedrock does not offer model ... in this region` | Check `Model` and `AWS-Region`. |
+| `Bedrock rejected the token limit for model ...` | `Max-AI-Tokens` exceeds the model's output limit. Lower it. |
+| `Bedrock model ... cannot fit the conversation plus Max-AI-Tokens in its context window` | Start a new conversation, or lower `Max-AI-Tokens`. |
+| `Bedrock is throttling requests to model ...` | Try again shortly, or raise the account's Bedrock quotas. |
+| `loading AWS configuration for Bedrock ...` | The AWS SDK could not load its configuration, for example from a malformed shared config file. |
 
 (ai-agents)=
 ## AI Agents

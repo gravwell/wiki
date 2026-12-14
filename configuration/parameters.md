@@ -738,23 +738,49 @@ Description: Enable or disable the Logbot AI system. When disabled, no AI featur
 ### **AI-Server-URL**
 Default Value: https://api.gravwell.ai/  
 Example: `AI-Server-URL="https://ai.example.com"`  
-Description: The URL of the remote AI service used for chat completions. This is either the Gravwell-hosted service or an OpenAI-compatible API endpoint.  
+Description: The URL of the remote AI service used for chat completions. This is either the Gravwell-hosted service or an OpenAI-compatible API endpoint. Not used with `Provider=bedrock`; the webserver refuses to start if both are set. Use `AWS-Endpoint` to override the Bedrock endpoint.  
 
 ### **Third-Party-Provider**
 Default Value: false  
 Example: `Third-Party-Provider=true`  
-Description: When set to true, Gravwell will treat the AI server as a third-party OpenAI-compatible API rather than a Gravwell AI appliance. This disables license-based authentication and stubs out the health check. Requires `Model` to be set.  
+Description: When set to true, Gravwell will treat the AI server as a third-party OpenAI-compatible API rather than a Gravwell AI appliance. This disables license-based authentication and stubs out the health check. Requires `Model` to be set. Cannot be combined with `Provider=bedrock`.  
+
+(ai-provider)=
+### **Provider**
+Default Value: (none)  
+Example: `Provider=bedrock`  
+Description: Selects a native AI provider in place of `AI-Server-URL`. The only supported value is `bedrock`, which sends Logbot requests to the [Amazon Bedrock](bedrock-setup) Converse API. Leave it empty to use the Gravwell-hosted service or a `Third-Party-Provider`. With `Provider=bedrock`, `Model` and `AWS-Region` are required, and the webserver refuses to start if `Third-Party-Provider`, `AI-Server-URL` or `Include-Header` is also set. Any other value is refused at startup.  
 
 ### **Model**
 Default Value: (none)  
 Example: `Model="gpt-4o"`  
-Description: The model name to use for chat completions. Required when `Third-Party-Provider` is true. Ignored when using the Gravwell-hosted AI service.  
+Description: The model name to use for chat completions. Required when `Third-Party-Provider` is true or `Provider=bedrock`. With Bedrock, this is a model ID or an inference profile ID or ARN, such as `us.amazon.ergo-1.0`. Ignored when using the Gravwell-hosted AI service.  
+
+### **AWS-Region**
+Default Value: (none)  
+Example: `AWS-Region=us-east-2`  
+Description: The AWS region of the Bedrock runtime that Logbot calls. Required with `Provider=bedrock`, and refused without it.  
+
+### **AWS-API-Key**
+Default Value: (none)  
+Example: `AWS-API-Key="<Bedrock API key>"`  
+Description: An optional Amazon Bedrock API key, sent as a bearer token. When it is not set, Gravwell uses `AWS_BEARER_TOKEN_BEDROCK` from the webserver's environment if that is set, or else signs requests (SigV4) with credentials from the default AWS credential chain, such as the EC2 instance profile. Only valid with `Provider=bedrock`.  
+
+### **AWS-Endpoint**
+Default Value: (none)  
+Example: `AWS-Endpoint="https://vpce-0123456789abcdef0-abcdefgh.bedrock-runtime.us-east-2.vpce.amazonaws.com"`  
+Description: An optional override of the `bedrock-runtime` endpoint, such as a VPC interface endpoint. It must be an `http://` or `https://` URL, and `https://` is required with an `AWS-API-Key`. When it is not set, the AWS SDK chooses the endpoint for `AWS-Region`. Only valid with `Provider=bedrock`.  
 
 (max-ai-tokens)=
 ### **Max-AI-Tokens**
-Default Value: 131072  
+Default Value: 131072, or 8192 with `Provider=bedrock`  
 Example: `Max-AI-Tokens=8192`  
 Description: The Max-AI-Tokens defines the maximum number of completion tokens for a given model. This essentially controls the context window and ensures continued interactions do not exceed the context size of the configured model. This value must not exceed the maximum output tokens the configured model accepts, or the provider will reject requests; see [Setting Max-AI-Tokens](setting-max-ai-tokens).  
+
+### **Max-AI-Context-Tokens**
+Default Value: 1000000, or 200000 with `Provider=bedrock`  
+Example: `Max-AI-Context-Tokens=128000`  
+Description: The context window, in tokens, that Logbot budgets a conversation against when using a `Third-Party-Provider` or `Provider=bedrock`. Logbot warns the user once a conversation has used 90% of it. Set it to the context window of the configured model. Ignored when using the Gravwell-hosted AI service, which reports its own.  
 
 ### **Max-AI-Tool-Iterations**
 Default Value: 128  
@@ -764,7 +790,7 @@ Description: The maximum number of tool-call iterations the Logbot agent can per
 ### **Include-Header**
 Default Value: (none)  
 Example: `Include-Header="Authorization: Bearer sk-abc123"`  
-Description: Additional HTTP headers to include in requests to the AI server. This is primarily used for authentication with third-party providers. Multiple headers can be specified by repeating the directive.  
+Description: Additional HTTP headers to include in requests to the AI server. This is primarily used for authentication with third-party providers. Multiple headers can be specified by repeating the directive. Not used with `Provider=bedrock`; the webserver refuses to start if both are set.  
 
 ### **System-Prompt-File**
 Default Value: (none)  
