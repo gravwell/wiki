@@ -364,6 +364,12 @@ Default Value:	`4`
 Example:		`Search-Relay-Buffer-Size=8`  
 Description:	The Search-Relay-Buffer-Size parameter controls how many entry blocks the webserver will accept from each indexer while still waiting for outstanding blocks from another indexer. As search entries flow in temporally, it is possible that one indexer may still be processing older entries while another has moved ahead to more recent entries. Because the webserver must process entries in temporal order, it will buffer entries from the indexer which is "ahead" while waiting for the slower indexer to catch up. In general, the default value will help prevent memory problems while still providing acceptable performance. On systems with large amounts of memory, it may be useful to increase this value.
 
+### **Search-Default-Expiry-Seconds**
+Applies to:		Webserver  
+Default Value:	`14400`  
+Example:		`Search-Default-Expiry-Seconds=7200`  
+Description:	The Search-Default-Expiry-Seconds parameter specifies how long, in seconds, a foreground search exists before it expires.  When the search expires, the webserver deletes the search and its results.  The default value is 14400 seconds (4 hours).  If the value is zero, the webserver uses the default value.  A user or a client can set a different expiration in the request that launches or saves a search.  This parameter does not apply to background searches, which expire 7 days after the launch.  This parameter also does not apply to searches with the no-history option, or to searches that flows, scripts, scheduled searches, direct searches, or MCP tools start.  The webserver deletes these searches as soon as the last client disconnects from them.
+
 ### **Max-Log-Files**
 Applies to:		Webserver and Indexer  
 Default Value:	10  
@@ -1245,6 +1251,16 @@ Description:	Defines the SAML attribute which contains the list of groups to whi
 Default Value:	
 Example:		`Group-Mapping=Gravwell:gravwell-users`  
 Description:	Defines one of the groups which may be automatically created if listed in the user's group memberships. This may be specified multiple times to allow multiple groups. The argument should consist of two names separated by a colon; the first is the SSO server-side name for the group (typically a name for AD FS, a UUID for Azure, etc.) and the second is the name Gravwell should use. Thus, if we define `Group-Mapping=Gravwell Users:gravwell-users`, if we receive a login token for a user who is a member of the group "Gravwell Users", we will create a local group named "gravwell-users" and add the user to it.
+
+### **Auto-Group-Mapping**
+Default Value:	false  
+Example:		`Auto-Group-Mapping=true`  
+Description:	If set to true, Gravwell will accept every group in the login token. The Gravwell group will have the same name as the SSO server-side group, unless a `Group-Mapping` line gives a different name. See [SSO Groups](sso_groups) for the rules.
+
+### **Allowed-Group-Pattern**
+Default Value:	  
+Example:		`Allowed-Group-Pattern=gravwell*`  
+Description:	Specifies a glob pattern. If set, `Auto-Group-Mapping` will accept only the groups whose names match. This may be specified multiple times. If this parameter is set, `Auto-Group-Mapping=true` must also be set, or the webserver will not start.
 
 ## Cloud Archive Configuration
 
