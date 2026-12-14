@@ -129,7 +129,11 @@ The Kinesis ingester supports multiple authentication methods, set with the `Cre
 | environment     | Uses the default credential chain of the AWS SDK: environment variables, shared config files and profiles, and the EC2 instance profile. See Environment Credentials below. |
 | ec2role         | Uses the IAM role of the EC2 instance profile. See EC2 Role Credentials below. |
 
-The values are case-sensitive. The ingester checks `Credentials-Type` only when it starts, so `-validate` does not report a bad value. At startup, it logs `obtaining credentials` and exits if the value is unknown (`invalid Credentials-Type "<value>"`), or if `static` is used and a key is missing (`missing ID` or `missing secret`).
+The values are case-sensitive. The ingester checks the credential settings when it loads its configuration, so both `-validate` and startup report an unknown value (`invalid Credentials-Type "<value>"`) or, with `static`, a missing key (`missing ID` or `missing secret`). The error begins `Global credentials invalid (Credentials-Type, AWS-Access-Key-ID, AWS-Secret-Access-Key)`, followed by the reason. At startup, the ingester then exits.
+
+```{note}
+Before Gravwell 5.10.4, `-validate` did not check the credential settings. A bad `Credentials-Type` or a missing key was reported only at startup, when the ingester logged `obtaining credentials` and exited.
+```
 
 ```{include} aws_credentials_template
 ```
