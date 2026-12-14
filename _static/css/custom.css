@@ -180,6 +180,35 @@ div.docutils button.copybtn:active {
 }
 
 /*
+Bootstrap colors table cells with --bs-emphasis-color. That stays black in dark
+mode, because the theme sets `data-theme` on <html>, not Bootstrap's
+`data-bs-theme`. Text in a <p> gets the theme color anyway, but raw HTML in a
+cell does not (like the radio labels in the quick start storage calculator).
+*/
+.bd-article .table {
+  --bs-table-color: var(--pst-color-text-base);
+}
+
+/* Inputs in the quick start hardware and storage calculators */
+.bd-article .table input[type="number"] {
+  background-color: var(--pst-color-on-background);
+  color: var(--pst-color-text-base);
+  border: 1px solid var(--pst-color-border);
+  border-radius: 0.25rem;
+  padding: 0.25rem 0.5rem;
+}
+
+.bd-article .table input[type="number"]:focus-visible {
+  outline: 2px solid var(--pst-color-primary);
+  outline-offset: 1px;
+}
+
+.bd-article .table input[type="radio"] {
+  accent-color: var(--pst-color-primary);
+  margin-right: 0.4rem;
+}
+
+/*
 Name/value pairs where the value is copyable (`:::{container} copy-pairs`).
 
 The container alternates a name paragraph and a code block; the grid lays each
