@@ -331,9 +331,9 @@ Okta records these failures in the System Log under "unknown client" with the re
 
 ### A Failed Token Request Every Minute
 
-When a token request fails, the ingester stops, and the Hosted Runner restarts stopped ingesters every minute. A wrong key, a key removed from the app, or a deactivated app therefore leaves one failed token request per minute in the Okta System Log until it is fixed.
+When a token request fails, the ingester keeps running: it logs the error and tries the System Log again a minute later. A wrong key, a key removed from the app, or a deactivated app therefore leaves about one failed token request per minute in the Okta System Log until it is fixed. A failed user listing is retried too, first after a minute and then at doubling intervals up to the users poll interval (10 minutes by default), which adds a few more failed requests.
 
-Once the problem is fixed, the ingester resumes from its saved checkpoint, so no System Log events are lost. A fix on the Okta side takes effect at the next restart, within a minute; a fix in the configuration takes effect when the Hosted Runner is [reloaded](hosted_runner_reload).
+Once the problem is fixed, the ingester picks up where it left off, so no System Log events are lost. A fix on the Okta side takes effect at the next retry: within a minute for the System Log, and within the users poll interval for users. A fix in the configuration takes effect when the Hosted Runner is [reloaded](hosted_runner_reload).
 
 ### A Scope Is Missing
 
