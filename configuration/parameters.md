@@ -743,7 +743,7 @@ Description: The URL of the remote AI service used for chat completions. This is
 ### **Third-Party-Provider**
 Default Value: false  
 Example: `Third-Party-Provider=true`  
-Description: When set to true, Gravwell will treat the AI server as a third-party OpenAI-compatible API rather than a Gravwell AI appliance. This disables license-based authentication and stubs out the health check. Requires `Model` to be set. Cannot be combined with `Provider=bedrock`.  
+Description: When set to true, Gravwell will treat the AI server as a third-party OpenAI-compatible API rather than a Gravwell AI appliance. This disables license-based authentication, and the AI health check asks the provider's `/v1/models` endpoint whether it offers `Model` in place of querying the appliance. Requires `Model` to be set. Cannot be combined with `Provider=bedrock`.  
 
 (ai-provider)=
 ### **Provider**

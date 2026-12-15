@@ -107,9 +107,9 @@ When using a third-party provider, Gravwell does not enforce conversation or wor
 ```
 
 ```{note}
-When using a third-party provider, Gravwell will attempt to perform a model existence request as a health check to ensure the specified endpoint is responding and can service requests for the configured mode.  The health check performs a `GET` request against the specified AI-Server-URL + `/v1/models/` + Model.
+When using a third-party provider, Logbot's health check confirms that the endpoint is responding and offers the configured `Model`. It sends a `GET` request to `AI-Server-URL` + `/v1/models` and follows the list's pages until it finds `Model`. If the list does not name `Model`, for example because `Model` is an alias, the check then sends a `GET` request to `AI-Server-URL` + `/v1/models/` + `Model`. The provider must serve `/v1/models`: if the list request fails, so does the health check.
 
-For example, the above configuration would perform a health check as a `GET` request against `https://api.openai.com/v1/models/gpt-4o`.
+For example, the above configuration would perform a health check as a `GET` request against `https://api.openai.com/v1/models`, followed by `https://api.openai.com/v1/models/gpt-4o` if the list does not include `gpt-4o`.
 
 Many model providers support a small fragment of the OpenAI spec and may not be compatible with Gravwell. If Logbot is reporting failures at startup, validate OpenAI API compatibility.
 ```
@@ -196,7 +196,7 @@ Add the key to the `[AI]` section of `gravwell.conf` on each webserver:
 	Include-Header="Authorization: Bearer <your-anthropic-api-key>"
 ```
 
-- `AI-Server-URL` is the base URL without `/v1`. Gravwell appends `/v1/chat/completions` and `/v1/models/<Model>` to it.
+- `AI-Server-URL` is the base URL without `/v1`. Gravwell appends `/v1/chat/completions` and `/v1/models` to it.
 - `Model` must be a Claude API model ID such as `claude-sonnet-5-5` or `claude-opus-5-5`. See Anthropic's [models overview](https://platform.claude.com/docs/en/about-claude/models/overview) for current IDs.
 - `Max-AI-Tokens` must not exceed the model's maximum output tokens. See [Setting Max-AI-Tokens](#setting-max-ai-tokens).
 
@@ -308,7 +308,7 @@ Restart the webserver (`systemctl restart gravwell_webserver.service`) to apply 
 (bedrock-iam-policy)=
 #### IAM policy
 
-Bedrock has no `bedrock:Converse` action. The Converse API is authorized by `bedrock:InvokeModel`, and its streaming form, `ConverseStream`, by `bedrock:InvokeModelWithResponseStream`. Grant both to the instance profile's role, or to the IAM identity that the API key belongs to.
+Logbot calls the Bedrock `ConverseStream` API for both chat and the health check. Bedrock has no `bedrock:ConverseStream` action: `ConverseStream` is authorized by `bedrock:InvokeModelWithResponseStream`. Grant it to the instance profile's role, or to the IAM identity that the API key belongs to. Logbot does not call `Converse`, so `bedrock:InvokeModel` is not needed.
 
 When `Model` is a cross-region inference profile, such as `us.amazon.ergo-1.0`, the policy must cover the inference profile in `AWS-Region` and its foundation model in every destination region of the profile. The following policy allows the `us.amazon.ergo-1.0` profile in `us-east-2`; replace `<account-id>` with your AWS account ID:
 
@@ -319,10 +319,7 @@ When `Model` is a cross-region inference profile, such as `us.amazon.ergo-1.0`, 
     {
       "Sid": "GravwellLogbot",
       "Effect": "Allow",
-      "Action": [
-        "bedrock:InvokeModel",
-        "bedrock:InvokeModelWithResponseStream"
-      ],
+      "Action": "bedrock:InvokeModelWithResponseStream",
       "Resource": [
         "arn:aws:bedrock:us-east-2:<account-id>:inference-profile/us.amazon.ergo-1.0",
         "arn:aws:bedrock:*::foundation-model/amazon.ergo-1.0"
@@ -396,7 +393,7 @@ If the health check or a chat request fails, the webserver reports one of the fo
 
 | Error | Cause and fix |
 |-------|---------------|
-| `Bedrock denied access to model ...` | The account has not been granted access to the model (see [Model access](#bedrock-model-access)), or the IAM policy is missing an action or resource (see [IAM policy](#bedrock-iam-policy)). |
+| `Bedrock denied access to model ...` | The account has not been granted access to the model (see [Model access](#bedrock-model-access)), or the IAM policy is missing an action or resource (see [IAM policy](#bedrock-iam-policy)). The message also names `bedrock:InvokeModel`, which Logbot does not need. |
 | `Bedrock does not offer model ... in this region` | Check `Model` and `AWS-Region`. |
 | `Bedrock rejected the token limit for model ...` | `Max-AI-Tokens` exceeds the model's output limit. Lower it. |
 | `Bedrock model ... cannot fit the conversation plus Max-AI-Tokens in its context window` | Start a new conversation, or lower `Max-AI-Tokens`. |
