@@ -96,6 +96,22 @@ The Max-Files-Watched parameter prevents the File Follower from maintaining too 
 
 We recommend leaving this setting at 64 in most cases; configuring the limit too high can run into limits set by the kernel.
 
+### Close-Inactive and New-File-Delay
+
+Some applications create, delete and re-create files in a directory that the File Follower is watching. On Windows, a file that the File Follower has open cannot always be deleted, renamed or locked by another program, and a file that is deleted and created again under the same name can be read twice. The `Close-Inactive` and `New-File-Delay` parameters in the `[Global]` section address this. Both apply only to the Windows File Follower, and both are off when they are unset or `0`.
+
+`Close-Inactive` closes followed files that have not been written to for the given duration, so that other programs can delete or lock them. The File Follower keeps its position in the file and opens the file again on its next write. The value must be `0` or at least `10s`.
+
+`New-File-Delay` waits until a newly created file is at least this old and not empty before opening it. Files that are deleted before then are never opened. The value cannot be negative.
+
+Both parameters take a duration such as `30s` or `5m`:
+
+```
+[Global]
+	Close-Inactive=5m
+	New-File-Delay=5s
+```
+
 ## Follower Configuration
 
 The File Follower configuration file contains one or more "Follower" directives:

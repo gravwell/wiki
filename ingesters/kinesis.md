@@ -101,7 +101,14 @@ You can configure multiple `KinesisStream` sections to support multiple differen
 
 You can test the config by running `/opt/gravwell/bin/gravwell_kinesis_ingester -v` by hand; if it does not print out errors, the configuration is probably acceptable.
 
-Most of the fields are self-explanatory, but the `Iterator-Type` setting deserves a note. This setting selects where the ingester starts reading data **if it does not have a state file entry** for the stream/shard. The default is "LATEST", which means the ingester will ignore all existing records and only read records created after the ingester starts. By setting it to TRIM_HORIZON, the ingester will start reading records from the oldest available. In most situations we recommend setting it to TRIM_HORIZON so you can fetch older data; on further runs of the ingester, the state file will maintain the sequence number and prevent duplicate ingestion.
+Most of the fields are self-explanatory, but the `Iterator-Type` setting deserves a note. This setting selects where the ingester starts reading data **if it does not have a state file entry** for the stream/shard. The default is "LATEST", which means the ingester will ignore all existing records and only read records created after the ingester starts. By setting it to TRIM_HORIZON, the ingester will start reading records from the oldest available. In most situations we recommend setting it to TRIM_HORIZON so you can fetch older data; on further runs of the ingester, the state file will maintain the sequence number and prevent duplicate ingestion. `LATEST` and `TRIM_HORIZON` are the only supported values; case does not matter.
+
+The ingester checks each `KinesisStream` section when it starts, and when it runs with `-validate`. It refuses to start if a section has any of the following:
+
+* An empty `Stream-Name`.
+* An invalid `Tag-Name`. An empty `Tag-Name` uses the default tag.
+* An `Iterator-Type` other than `LATEST` or `TRIM_HORIZON`.
+* A `Timezone-Override` that is not a known timezone name, such as `America/New_York`.
 
 The Kinesis ingester does not provide the `Ignore-Timestamps` option found in many other ingesters. Kinesis messages include an arrival timestamp; by default, the ingester will use that as the Gravwell timestamp. If `Parse-Time=true` is specified in the data consumer definition, the ingester will instead attempt to extract a timestamp from the message body.
 
