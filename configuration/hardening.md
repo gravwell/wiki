@@ -60,29 +60,11 @@ We start with a pretty aggressive bcrypt hash cost of 12 and routinely re-evalua
 (hardening_brute_force)=
 ### Account Brute Force Protections
 
-Gravwell has two protections against password guessing: login throttling and account locking.
+Gravwell protects against password and MFA code guessing in two ways. A wrong password and a wrong TOTP or recovery code both count as a failed login.
 
-#### Login Throttling
+**Login throttling** is always on. After failed logins, the webserver delays its response to further login attempts for that account or client address, doubling the delay with each failure up to 10 seconds. A successful login clears the count. If Gravwell sits behind a reverse proxy, set [Trusted-Proxy](trusted-proxy-config) so that users are not throttled by each other's failures; see [Reverse Proxies and Client Addresses](hardening_reverse_proxies).
 
-Login throttling is always on. You cannot turn it off, and the `Login-Fail-Lock` parameters do not change it. The webserver counts failed logins over the last minute for each account and for each client address. When there are failed logins in that minute, the webserver waits before it answers a login request. The wait doubles with each failure: 1 second after one failure, 2 seconds after two, 4 seconds after three, and 8 seconds after four. The wait never goes above 10 seconds. If the account and the client address have different counts, the webserver uses the longer wait. A successful login clears the count for the account and for the client address.
-
-The client address comes from the connection, or from a trusted proxy. If Gravwell sits behind a reverse proxy or load balancer, set [Trusted-Proxy](trusted-proxy-config). If you do not, every user shares the address of the proxy, and one user's failed logins slow down logins for all users. See [Reverse Proxies and Client Addresses](hardening_reverse_proxies).
-
-#### Account Locking
-
-Account locking is off by default. To turn it on, set both of these parameters in the `gravwell.conf` file:
-
-`Login-Fail-Lock-Count` - The number of failed logins that locks an account. The default value is 0.
-
-`Login-Fail-Lock-Duration` - The window, in minutes, in which the webserver counts failed logins. The default value is 0.
-
-If either parameter is zero, the webserver does not lock accounts. The `gravwell.conf` file shipped in the Docker images and installers sets `Login-Fail-Lock-Count=4` and `Login-Fail-Lock-Duration=5`. With these values, the fourth failed login for an account within 5 minutes locks that account.
-
-Account locking counts the failed logins for each account, from all client addresses. The count for a client address only slows logins down. It never locks an account.
-
-The special UID 1 admin account **IS** subject to login throttling, but is **NOT** subject to account locking. That account cannot be locked out. A locked account keeps its active sessions. The user cannot log in again, but the sessions that are already open continue to work. This stops an attacker from using account locking to remove active users from the Gravwell system.
-
-Locked accounts can be unlocked in the user control panel. Unlocking an account also clears its failed login count.
+**Account locking** is off by default. Set `Login-Fail-Lock-Count` and `Login-Fail-Lock-Duration` in `gravwell.conf` to lock an account after that many failed logins within that many minutes. The `gravwell.conf` shipped with the installers and Docker images sets `4` and `5`. The admin account with UID 1 is never locked, and a locked account keeps its open sessions. Administrators unlock accounts in the user control panel.
 
 ![](locked_account.png)
 

@@ -113,6 +113,10 @@ While the `start`, `end`, and `duration` parameters are optional at last one com
 Each query renderer will support a different set of output formats, if the specified output format is not supported a 400 BadRequest response will be returned.
 ```
 
+```{note}
+An administrator can limit how many direct queries run at the same time with [Max-Direct-Query-Searches](max-direct-query-searches) in `gravwell.conf`. Searches run by Logbot AI and by the `execute_query` and `sample_tag_entries` [MCP tools](mcp-tools) share the same limit. When the limit is reached, the API returns `429 Too Many Requests` with a `Retry-After: 30` header. Wait the given number of seconds and send the request again. Versions before 5.10.4 returned `503 Service Unavailable` in this case.
+```
+
 ### Examples
 
 The following examples assume a valid token with the `search` permission and a modern version of curl.  Any HTTP compatible tool or programming language will work too.
