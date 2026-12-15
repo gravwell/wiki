@@ -195,6 +195,7 @@ Most of the core ingesters support a common set of global configuration paramete
 * [Cache-Mode](cache-mode)
 * [Log-Level](log-level)
 * [Log-File](log-file)
+* [Log-UDP-Target](log-udp-target)
 * [Source-Override](ingesters_source-override)
 * [Log-Source-Override](ingesters_log-source-override)
 * [Max-Entry-Size](max-entry-size)
@@ -368,6 +369,18 @@ Ingesters can log errors and debug information to log files to assist in debuggi
 #### Examples
 ```
 Log-File=/opt/gravwell/log/ingester.log
+```
+
+(log-udp-target)=
+### Log-UDP-Target
+
+The Log-UDP-Target parameter sends the ingester's log messages over UDP to a `host:port` address, such as a syslog listener or a Gravwell [Simple Relay](/ingesters/simple_relay) listener, instead of writing them to a file. The host and port are both required.
+
+Log-UDP-Target and [Log-File](log-file) are mutually exclusive: an ingester whose configuration sets both refuses to start. Most ingester configuration files set `Log-File`, so remove that line when you set Log-UDP-Target. The Azure Event Hubs and Kinesis ingesters set a default `Log-File` when none is configured; they skip that default when Log-UDP-Target is set.
+
+#### Examples
+```
+Log-UDP-Target=10.0.0.5:514
 ```
 
 (log-level)=

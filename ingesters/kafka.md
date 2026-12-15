@@ -53,6 +53,8 @@ These parameters configure how the ingester handles incoming data from Kafka:
 | Source-As-Binary | boolean | If set, the ingester will assume that the contents of the `Source-Header` are in binary format, rather than a string. |
 | Synchronous | boolean | If set, the ingester will perform a sync on the ingest connection every time a Kafka batch is written. |
 | Batch-Size | integer | The number of entries to read from Kafka before forcing a write to the ingest connection; the default is 512. |
+| Fetch-Default | size | The number of bytes requested from each partition on each fetch, e.g. `Fetch-Default=4MB`. The default is the Kafka client library's default, currently 1MB. If set, it must be greater than zero. |
+| Fetch-Max | size | The largest fetch allowed from each partition, e.g. `Fetch-Max=16MB`. It must be at least as large as the largest message in the topic. Unset or `0` means no limit. |
 
 These parameters give some standard Gravwell ingester configuration options related to timestamps, timezones, and the source field. See the [general ingester configuration page](/ingesters/ingesters) for more information about these parameters.
 
@@ -66,6 +68,27 @@ These parameters give some standard Gravwell ingester configuration options rela
 | Timestamp_Format_Override | string | Specifies a timestamp format, e.g. "RFC822", to use when parsing timestamps. |
 
 As with most ingesters, each consumer may also specify [preprocessors](/ingesters/preprocessors/preprocessors) if needed.
+
+### Fetch Sizes
+
+`Fetch-Default` and `Fetch-Max` control how much data the consumer requests from each partition at a time. Each value is either a plain byte count, such as `1048576`, or a whole number with a size suffix (`KB`, `MB`, ...), such as `512KB` or `4MB`. The ingester refuses the following:
+
+* Fractional sizes, such as `1.5MB`; write `1536KB` instead.
+* Negative sizes, or sizes larger than the maximum Kafka response size.
+* A `Fetch-Default` larger than `Fetch-Max`.
+
+If only `Fetch-Max` is set and it is smaller than the default fetch size, the ingester lowers the fetch size to `Fetch-Max`.
+
+Raise `Fetch-Default` to read more data per request from busy topics. Set `Fetch-Max` to cap the memory that each partition can use, but keep it larger than the largest message: a message larger than `Fetch-Max` can never be read.
+
+```
+[Consumer "bulk"]
+	Leader="kafka1.example.org"
+	Default-Tag=bulk
+	Topic=bulk
+	Fetch-Default=4MB
+	Fetch-Max=16MB
+```
 
 ### Consumer Examples
 
