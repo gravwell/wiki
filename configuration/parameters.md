@@ -318,13 +318,13 @@ Description:        The Web-Listen-Address parameter specifies the address the w
 Applies to:        Webserver  
 Default Value:        `0` (disabled, but the `gravwell.conf` shipped with the installers and Docker images sets `4`)  
 Example:        `Login-Fail-Lock-Count=10`  
-Description:        The Login-Fail-Lock-Count parameter sets the number of failed logins that lock a user account. The webserver counts the failed logins for each account inside the window that Login-Fail-Lock-Duration sets. When the count reaches this value, the webserver locks the account. An administrator unlocks the account in the user control panel. The webserver never locks the admin account with UID 1. If this parameter or Login-Fail-Lock-Duration is `0`, the webserver does not lock accounts. This parameter does not change the login throttling delay. Throttling is always on. See [Account Brute Force Protections](hardening_brute_force) for details.
+Description:        The Login-Fail-Lock-Count parameter sets the number of failed logins that lock a user account. A wrong password or a wrong MFA code counts as a failed login. The webserver counts the failed logins for each account inside the window that Login-Fail-Lock-Duration sets. When the count reaches this value, the webserver locks the account. An administrator unlocks the account in the user control panel. The webserver never locks the admin account with UID 1. If this parameter or Login-Fail-Lock-Duration is `0`, the webserver does not lock accounts. This parameter does not change the login throttling delay. Throttling is always on. See [Account Brute Force Protections](hardening_brute_force) for details.
 
 ### **Login-Fail-Lock-Duration**
 Applies to:        Webserver  
 Default Value:        `0` (disabled, but the `gravwell.conf` shipped with the installers and Docker images sets `5`)  
 Example:        `Login-Fail-Lock-Duration=10`  
-Description:        The Login-Fail-Lock-Duration parameter sets the window, in minutes, in which the webserver counts failed logins against Login-Fail-Lock-Count. If this parameter or Login-Fail-Lock-Count is `0`, the webserver does not lock accounts.
+Description:        The Login-Fail-Lock-Duration parameter sets the window, in minutes, in which the webserver counts failed logins (wrong passwords and wrong MFA codes) against Login-Fail-Lock-Count. If this parameter or Login-Fail-Lock-Count is `0`, the webserver does not lock accounts.
 
 (remote-indexers-config)=
 ### **Remote-Indexers**
@@ -434,6 +434,13 @@ Applies to:        Webserver
 Default Value:        `100`  
 Example:        `Max-Search-History=256`  
 Description:        The Max-Search-History parameter controls how many searches are kept for a user.  Search history is useful to be able to go back and examine old searches, or see what other users in your group are searching.  A larger history allows for a greater tail of old search strings, but if too many searches are kept in the history it can cause some slowdowns when interacting with the GUI.
+
+(max-direct-query-searches)=
+### **Max-Direct-Query-Searches**
+Applies to:        Webserver  
+Default Value:        `0` (unlimited)  
+Example:        `Max-Direct-Query-Searches=8`  
+Description:        The Max-Direct-Query-Searches parameter limits how many searches started through the [Direct Query API](/search/directquery/directquery) can run on the webserver at the same time. Searches that Logbot AI runs on a user's behalf, and the `execute_query` and `sample_tag_entries` tools of the [MCP server](mcp-tools), count against the same limit. When the limit is reached, `/api/search/direct` returns `429 Too Many Requests` with a `Retry-After: 30` header. A value of `0` means no limit.
 
 ### **Prebuff-Block-Hint**
 Applies to:        Indexer  

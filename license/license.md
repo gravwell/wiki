@@ -39,16 +39,25 @@ A deployment must meet all of the following criteria for the Free license to dep
 | Overwatch | The webserver is not an [Overwatch webserver](#gravwell-overwatch) |
 | Datastore | No remote `Datastore` is set in `gravwell.conf` ([Datastore Server docs](#datastore_server)) |
 | Replication | No [replication section](#data-replication) is configured in `gravwell.conf` |
+| CBAC | `Enable-CBAC` is not set to `true` in `gravwell.conf` |
 
 If any of these criteria are not met, Gravwell will not deploy the Free license and will wait for a valid license to be installed. See [Free Edition Feature Availability Warnings](#free-edition-feature-availability-warnings) for help resolving each condition.
 
 ```{warning}
-[CBAC](#enabling-cbac) is not available on CE or Free tier licenses. If a deployment transitions from a paid license to a CE or Free license, CBAC will be automatically disabled. This includes a paid license expiring and the Free license deploying automatically. After installing a license that supports CBAC, you must restart the Gravwell webserver to re-enable CBAC.
+[CBAC](#enabling-cbac) is not available on CE or Free tier licenses. Gravwell never turns CBAC off to fit a license. While `Enable-CBAC=true` is set in `gravwell.conf`, Gravwell refuses any license that does not include CBAC, the Free license included. This applies to every way a license is installed: an upload through the GUI or CLI, the `/api/license/update` API, the forced license update at startup, and automatic renewals.
+
+If an automatic renewal is refused, Gravwell keeps the current license and sends one notification to each administrator. To move a deployment with CBAC enabled to a CE or Free license, first set `Enable-CBAC=false` (or remove it) in `gravwell.conf` and restart the webserver.
 ```
 
 ### Automatic Fallback on License Expiration
 
 If a deployment is eligible for the Free tier and its Community Edition or paid license expires, Gravwell will automatically switch to the Free tier when the license expires so that the system can continue operating. Ingest is limited to the Free tier rate and Free tier feature restrictions apply, but the system keeps ingesting and searching data rather than shutting down. No existing data is lost during the transition, but incoming data over the ingest limit will be dropped. Installing a new license at any time restores the capabilities of that license.
+
+Before the Free license replaces the expired license, Gravwell copies the expired license file to `<license path>.expired`, for example `/opt/gravwell/etc/license.expired`. Only one copy is kept; a later fallback replaces it. Gravwell then sends each administrator a notification that the license was replaced and where the copy was saved. If Gravwell cannot write the copy, for example because the license directory is not writable by the webserver, it keeps the expired license and does not fall back to Free; the deployment then follows the [Standard License Expiration](#license-expiration) process.
+
+```{note}
+A deployment with `Enable-CBAC=true` in `gravwell.conf` is not eligible for the Free tier and does not fall back to it. Its expired license follows the [Standard License Expiration](#license-expiration) process.
+```
 
 ```{note}
 The automatic fallback exists only to keep a system from stopping completely when a valid license expires, but the free tier is for non-commercial use only and is not a long term solution.
@@ -115,3 +124,4 @@ Please consult the following table for advice on resolving Free edition availabi
 | `<N> Remote-Indexers configured` | Ensure your `gravwell.conf` has no more than one [remote indexer configured](remote-indexers-config) |
 | `Remote Datastore enabled`       | Ensure `Datastore` is not set in your `gravwell.conf` ([Datastore Server docs](#datastore_server))  |
 | `Replication configured`         | Ensure your `gravwell.conf` does not have a [replication section](#data-replication)                |
+| `CBAC enabled`                   | Ensure `Enable-CBAC` is not set to `true` in your `gravwell.conf` ([CBAC docs](#enabling-cbac))      |
