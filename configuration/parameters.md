@@ -314,17 +314,17 @@ Default Value:
 Example:        `Web-Listen-Address=10.0.0.1`  
 Description:        The Web-Listen-Address parameter specifies the address the webserver should bind to and serve from.  By default the parameter is empty, meaning the webserver binds to all interfaces and addresses.
 
-#### **Login-Fail-Lock-Count**
-Applies to:        Webserver
-Default Value:        `0` (disabled; the `gravwell.conf` shipped with the installers and Docker images sets `5`)
-Example:        `Login-Fail-Lock-Count=10`
-Description:        The Login-Fail-Lock-Count parameter specifies the number of sequential failed logins that can occur against a user account before brute-force protection is enabled on the account.  For example, if the value is set to 4 and a user provides a bad password 4 times in a row, additional login attempts will take longer to complete, slowing down an attacker. Note: Gravwell previously locked an account after a specific number of failures; it now engages a less aggressive brute-force protection, but for legacy reasons the configuration parameter retains the 'Lock' name.
+### **Login-Fail-Lock-Count**
+Applies to:        Webserver  
+Default Value:        `0` (disabled, but the `gravwell.conf` shipped with the installers and Docker images sets `4`)  
+Example:        `Login-Fail-Lock-Count=10`  
+Description:        The Login-Fail-Lock-Count parameter sets the number of failed logins that lock a user account. A wrong password or a wrong MFA code counts as a failed login. The webserver counts the failed logins for each account inside the window that Login-Fail-Lock-Duration sets. When the count reaches this value, the webserver locks the account. An administrator unlocks the account in the user control panel. The webserver never locks the admin account with UID 1. If this parameter or Login-Fail-Lock-Duration is `0`, the webserver does not lock accounts. This parameter does not change the login throttling delay. Throttling is always on. See [Account Brute Force Protections](hardening_brute_force) for details.
 
-#### **Login-Fail-Lock-Duration**
-Applies to:        Webserver
-Default Value:        `0` (disabled; the `gravwell.conf` shipped with the installers and Docker images sets `5`)
-Example:        `Login-Fail-Lock-Duration=10`
-Description:        The Login-Fail-Lock-Duration parameter specifies the window (in minutes) used when calculating if the Login-Fail-Lock-Count has been exceeded. Note: Gravwell previously locked an account after a specific number of failures; it now engages a less aggressive brute-force protection, but for legacy reasons the configuration parameter retains the 'Lock' name.
+### **Login-Fail-Lock-Duration**
+Applies to:        Webserver  
+Default Value:        `0` (disabled, but the `gravwell.conf` shipped with the installers and Docker images sets `5`)  
+Example:        `Login-Fail-Lock-Duration=10`  
+Description:        The Login-Fail-Lock-Duration parameter sets the window, in minutes, in which the webserver counts failed logins (wrong passwords and wrong MFA codes) against Login-Fail-Lock-Count. If this parameter or Login-Fail-Lock-Count is `0`, the webserver does not lock accounts.
 
 (remote-indexers-config)=
 ### **Remote-Indexers**
@@ -388,6 +388,23 @@ Default Value:	(empty)
 Example:		`Webserver-Access-Control-Allow-Origin=google.com`  
 Description:	This setting can be used to manually specify `Allow-Origin` HTTP headers on web requests.  This can be useful if you are storing the Gravwell web application on a CDN and want to allow some files to be served by a different domain.
 
+(trusted-proxy-config)=
+### **Trusted-Proxy**
+Applies to:		Webserver  
+Default Value:	(empty)  
+Example:		`Trusted-Proxy=10.0.0.5`  
+Description:	The Trusted-Proxy parameter lists the reverse proxies and load balancers in front of the webserver. Each value is an IP address or a CIDR range, for example `10.0.0.5` or `10.0.0.0/24`. Trusted-Proxy is a list parameter. Specify it once for each address or range.
+
+The `GRAVWELL_TRUSTED_PROXY` environment variable takes a comma-separated list. The webserver adds these entries to the entries in `gravwell.conf` and in any configuration overlays. Most other environment variables apply only when the parameter is not set. The `GRAVWELL_TRUSTED_PROXY_FILE` variable holds the path to a file with the list. See [Loading Values From Files](env_vars_from_files). The webserver reads only the first line of the file. Write the list on that line, separated by commas. The webserver does not start if the file is missing, cannot be read, has a blank first line, or has an entry on a later line. A value of only commas or blanks gives an empty list, so the webserver trusts no proxies.
+
+When the connecting address is in this list, the webserver uses the `X-Forwarded-For` header. It reads the header from right to left and skips each trusted address. The first address that is not trusted is the client address. If every address in the header is trusted, the webserver uses the leftmost address. If it reaches an entry that is not a valid address, it stops reading the header. The client address is then the trusted proxy address just to the right of that entry. Requests with a malformed header from the same proxy therefore share that proxy's address, for example for login throttling. When the list is empty, the webserver ignores `X-Forwarded-For` and uses the connecting address.
+
+The client address goes into the `host` field of webserver logs. The webserver also uses it as the session origin, as the key for per-address login throttling, and for the address allow-list of the debug API. When a request carries `X-Forwarded-For`, webserver logs add two fields: `peer` holds the connecting address and `xff` holds the header value.
+
+If the list is not valid, the webserver does not start. For example, the webserver rejects `0.0.0.0/0`, `::/0`, and ranges that together cover every IPv4 or IPv6 address. List only the addresses of your proxies. If you use the [Gravwell load balancer](/distributed/loadbalancer), list the load balancer address on every webserver. See [Reverse Proxies and Client Addresses](hardening_reverse_proxies) for more information.
+
+The webserver reads Trusted-Proxy only when it starts. Restart the webserver after you change the list.
+
 ### **Enable-CBAC**
 Applies to:		Webserver  
 Default Value:	false  
@@ -417,6 +434,13 @@ Applies to:        Webserver
 Default Value:        `100`  
 Example:        `Max-Search-History=256`  
 Description:        The Max-Search-History parameter controls how many searches are kept for a user.  Search history is useful to be able to go back and examine old searches, or see what other users in your group are searching.  A larger history allows for a greater tail of old search strings, but if too many searches are kept in the history it can cause some slowdowns when interacting with the GUI.
+
+(max-direct-query-searches)=
+### **Max-Direct-Query-Searches**
+Applies to:        Webserver  
+Default Value:        `0` (unlimited)  
+Example:        `Max-Direct-Query-Searches=8`  
+Description:        The Max-Direct-Query-Searches parameter limits how many searches started through the [Direct Query API](/search/directquery/directquery) can run on the webserver at the same time. Searches that Logbot AI runs on a user's behalf, and the `execute_query` and `sample_tag_entries` tools of the [MCP server](mcp-tools), count against the same limit. When the limit is reached, `/api/search/direct` returns `429 Too Many Requests` with a `Retry-After: 30` header. A value of `0` means no limit.
 
 ### **Prebuff-Block-Hint**
 Applies to:        Indexer  
@@ -721,23 +745,49 @@ Description: Enable or disable the Logbot AI system. When disabled, no AI featur
 ### **AI-Server-URL**
 Default Value: https://api.gravwell.ai/  
 Example: `AI-Server-URL="https://ai.example.com"`  
-Description: The URL of the remote AI service used for chat completions. This is either the Gravwell-hosted service or an OpenAI-compatible API endpoint.  
+Description: The URL of the remote AI service used for chat completions. This is either the Gravwell-hosted service or an OpenAI-compatible API endpoint. Not used with `Provider=bedrock`; the webserver refuses to start if both are set. Use `AWS-Endpoint` to override the Bedrock endpoint.  
 
 ### **Third-Party-Provider**
 Default Value: false  
 Example: `Third-Party-Provider=true`  
-Description: When set to true, Gravwell will treat the AI server as a third-party OpenAI-compatible API rather than a Gravwell AI appliance. This disables license-based authentication and stubs out the health check. Requires `Model` to be set.  
+Description: When set to true, Gravwell will treat the AI server as a third-party OpenAI-compatible API rather than a Gravwell AI appliance. This disables license-based authentication, and the AI health check asks the provider's `/v1/models` endpoint whether it offers `Model` in place of querying the appliance. Requires `Model` to be set. Cannot be combined with `Provider=bedrock`.  
+
+(ai-provider)=
+### **Provider**
+Default Value: (none)  
+Example: `Provider=bedrock`  
+Description: Selects a native AI provider in place of `AI-Server-URL`. The only supported value is `bedrock`, which sends Logbot requests to the [Amazon Bedrock](bedrock-setup) Converse API. Leave it empty to use the Gravwell-hosted service or a `Third-Party-Provider`. With `Provider=bedrock`, `Model` and `AWS-Region` are required, and the webserver refuses to start if `Third-Party-Provider`, `AI-Server-URL` or `Include-Header` is also set. Any other value is refused at startup.  
 
 ### **Model**
 Default Value: (none)  
 Example: `Model="gpt-4o"`  
-Description: The model name to use for chat completions. Required when `Third-Party-Provider` is true. Ignored when using the Gravwell-hosted AI service.  
+Description: The model name to use for chat completions. Required when `Third-Party-Provider` is true or `Provider=bedrock`. With Bedrock, this is a model ID or an inference profile ID or ARN, such as `us.amazon.ergo-1.0`. Ignored when using the Gravwell-hosted AI service.  
+
+### **AWS-Region**
+Default Value: (none)  
+Example: `AWS-Region=us-east-2`  
+Description: The AWS region of the Bedrock runtime that Logbot calls. Required with `Provider=bedrock`, and refused without it.  
+
+### **AWS-API-Key**
+Default Value: (none)  
+Example: `AWS-API-Key="<Bedrock API key>"`  
+Description: An optional Amazon Bedrock API key, sent as a bearer token. When it is not set, Gravwell uses `AWS_BEARER_TOKEN_BEDROCK` from the webserver's environment if that is set, or else signs requests (SigV4) with credentials from the default AWS credential chain, such as the EC2 instance profile. Only valid with `Provider=bedrock`.  
+
+### **AWS-Endpoint**
+Default Value: (none)  
+Example: `AWS-Endpoint="https://vpce-0123456789abcdef0-abcdefgh.bedrock-runtime.us-east-2.vpce.amazonaws.com"`  
+Description: An optional override of the `bedrock-runtime` endpoint, such as a VPC interface endpoint. It must be an `http://` or `https://` URL, and `https://` is required with an `AWS-API-Key`. When it is not set, the AWS SDK chooses the endpoint for `AWS-Region`. Only valid with `Provider=bedrock`.  
 
 (max-ai-tokens)=
 ### **Max-AI-Tokens**
-Default Value: 131072  
+Default Value: 131072, or 8192 with `Provider=bedrock`  
 Example: `Max-AI-Tokens=8192`  
 Description: The Max-AI-Tokens defines the maximum number of completion tokens for a given model. This essentially controls the context window and ensures continued interactions do not exceed the context size of the configured model. This value must not exceed the maximum output tokens the configured model accepts, or the provider will reject requests; see [Setting Max-AI-Tokens](setting-max-ai-tokens).  
+
+### **Max-AI-Context-Tokens**
+Default Value: 1000000, or 200000 with `Provider=bedrock`  
+Example: `Max-AI-Context-Tokens=128000`  
+Description: The context window, in tokens, that Logbot budgets a conversation against when using a `Third-Party-Provider` or `Provider=bedrock`. Logbot warns the user once a conversation has used 90% of it. Set it to the context window of the configured model. Ignored when using the Gravwell-hosted AI service, which reports its own.  
 
 ### **Max-AI-Tool-Iterations**
 Default Value: 128  
@@ -747,7 +797,7 @@ Description: The maximum number of tool-call iterations the Logbot agent can per
 ### **Include-Header**
 Default Value: (none)  
 Example: `Include-Header="Authorization: Bearer sk-abc123"`  
-Description: Additional HTTP headers to include in requests to the AI server. This is primarily used for authentication with third-party providers. Multiple headers can be specified by repeating the directive.  
+Description: Additional HTTP headers to include in requests to the AI server. This is primarily used for authentication with third-party providers. Multiple headers can be specified by repeating the directive. Not used with `Provider=bedrock`; the webserver refuses to start if both are set.  
 
 ### **System-Prompt-File**
 Default Value: (none)  
@@ -778,6 +828,7 @@ The `[MCP-Client]` configuration section defines external MCP servers that Gravw
 [MCP-Client "my-tools"]
 	URL="https://my-mcp-server.example.com/mcp"
 	Header="Authorization: Bearer my-token"
+    Tool-Call-Timeout="90s"
 ```
 
 ### **URL**
@@ -794,6 +845,16 @@ Description: Additional HTTP headers to include in requests to the MCP server, i
 Default Value: false  
 Example: `Insecure-Skip-TLS-Verify=true`  
 Description: Do not validate the TLS certificate presented by the MCP server. This allows connecting to an MCP server using a self-signed certificate. 
+
+### **Enable-Standalone-SSE**
+Default Value: false  
+Example: `Enable-Standalone-SSE=true`  
+Description: Open the standalone SSE stream that an MCP server uses to send server-initiated messages. Logbot does not need this stream for most servers, so it is off by default. Enable it only for a server that delivers tool results on the standalone stream instead of in the response to the call; without it, calls to such a server never complete. When enabled, a server that is slow to open the stream can delay the start of each Logbot request.  
+
+### **Tool-Call-Timeout**
+Default Value: 2m  
+Example: `Tool-Call-Timeout="5m"`  
+Description: The maximum time a single tool call to this MCP server may take. A call that runs longer is abandoned and reported to Logbot as an error, so an unresponsive server cannot stall a conversation. Increase the value for servers whose tools legitimately run longer. The value must be a positive duration such as `45s` or `10m`; the webserver will refuse to start otherwise. Tools built into Gravwell are not affected by this setting.  
 
 ## Password Control
 

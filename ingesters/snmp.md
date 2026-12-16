@@ -60,9 +60,9 @@ Listeners support the following configuration parameters:
 | Version | string | (Required) SNMP version, either "2c" or "3". |
 | Username | string | Username for v3 authentication. |
 | Auth-Passphrase | string | Passphrase for v3 authentication. |
-| Auth-Protocol | string | Protocol for v3 authentication, "MD5" and "SHA" supported. |
+| Auth-Protocol | string | Protocol for v3 authentication: "MD5", "SHA", "SHA224", "SHA256", "SHA384" or "SHA512". See [Protocols](snmp-protocols). |
 | Privacy-Passphrase | string | Passphrase for v3 encryption. |
-| Privacy-Protocol | string | Protocol for v3 encryption, currently only "DES" is supported. |
+| Privacy-Protocol | string | Protocol for v3 encryption: "DES", "AES", "AES192", "AES256", "AES192C" or "AES256C". Needs an Auth-Protocol. See [Protocols](snmp-protocols). |
 | Tag-Name  | string | The tag into which traps will be ingested. |
 | Community | string | The SNMP community for the listener. If not set, any incoming community value is acceptable. |
 | Source-Override | ip | Optional override for the SRC field, otherwise trap sender is used. |
@@ -97,7 +97,7 @@ Note that if you do not set Community on a version 2c Listener, it will accept t
 
 SNMP v3 provides more advanced options for authentication and privacy compared to version 2. Messages may be authenticated with a password, and the contents of the messages may be encrypted for privacy. These two functions can be enabled separately; you can set up an SNMP v3 listener with no auth or privacy at all, with only authentication, or with both authentication and privacy.
 
-To enable authentication, set `Username`, `Auth-Passphrase`, and `Auth-Protocol` (which can be "MD5" or "SHA"):
+To enable authentication, set `Username`, `Auth-Passphrase`, and `Auth-Protocol` (see [Protocols](snmp-protocols)):
 
 ```
 [Listener "v3-auth"]
@@ -109,7 +109,7 @@ To enable authentication, set `Username`, `Auth-Passphrase`, and `Auth-Protocol`
 	Auth-Protocol=MD5
 ```
 
-To enable encryption of the trap itself, add the `Privacy-Passphrase` and `Privacy-Protocol` (currently only "DES" is supported) parameters:
+To enable encryption of the trap itself, add the `Privacy-Passphrase` and `Privacy-Protocol` (see [Protocols](snmp-protocols)) parameters:
 
 ```
 [Listener "v3-authpriv"]
@@ -124,3 +124,25 @@ To enable encryption of the trap itself, add the `Privacy-Passphrase` and `Priva
 ```
 
 Incoming messages whose authentication and privacy settings do not match those of the listener will be dropped. The ingester will log when it drops a message for this reason.
+
+The ingester won't start if a protocol name is unknown, or if `Auth-Protocol` or `Privacy-Protocol` is set without its passphrase on a version 3 listener. If a listener sets `Privacy-Protocol` without `Auth-Protocol`, the ingester logs a warning at startup, and the listener accepts traps with no authentication or encryption.
+
+(snmp-protocols)=
+#### Protocols
+
+| Auth-Protocol | Notes |
+|---------------|-------|
+| MD5 | |
+| SHA | SHA-1. `SHA1` also works. |
+| SHA224, SHA256, SHA384, SHA512 | SHA-2. |
+
+| Privacy-Protocol | Notes |
+|------------------|-------|
+| DES | 56-bit DES. Use AES if the sending agent supports it. |
+| AES | AES-128, as in RFC 3826. `AES128` also works. |
+| AES192, AES256 | The Blumenthal draft. These are net-snmp's AES-192 and AES-256, which only builds configured with `--enable-blumenthal-aes` have. |
+| AES192C, AES256C | The Reeder draft. These are net-snmp's AES-192-C and AES-256-C, and Cisco's AES-192 and AES-256. |
+
+Protocol names aren't case-sensitive, and dashes and underscores are ignored, so `aes-256-c` and `AES256C` are the same.
+
+AES-192 and AES-256 were never standardized, and their two flavors don't work with each other. Use the flavor that the sending agent uses. A wrong flavor isn't a configuration error: the traps fail to decrypt, and the listener ingests nothing. Set `Log-Level=DEBUG` to see the decryption errors in the ingester's log.

@@ -43,16 +43,6 @@ The configuration file is at `/opt/gravwell/etc/sqs.conf`. The ingester will als
 	Secret="..."
 ```
 
-## Credentials-Type Authentication Options
-
-Both listener types (Bucket and SQS-S3-Listener) support multiple authentication methods. By default, the "static" method is used, which requires that you set the ID and Secret fields for the listener. The following additional methods are supported, and can be used by setting the `Credentials-Type` field:
-
-| Credential Type | Description |
-|-----------------|-------------|
-| static	  | Default credential type. Uses the AKID and Secret fields set in the listener. |
-| environment	  | Uses the `AWS_ACCESS_KEY` and `AWS_SECRET_KEY` environment variables to authenticate. |
-| ec2role	  | Uses the host-based EC2 role authentication method. See [Amazon EC2 Documentation](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-metadata.html) for more information. |
-
 ## Installation
 If you're using the Gravwell Debian repository, installation is just a single apt command:
 
@@ -91,3 +81,32 @@ Log-File=/opt/gravwell/log/sqs.log
 Note that this configuration sends entries to a local indexer via `/opt/gravwell/comms/pipe`. Entries are tagged 'sqs'.
 
 You can configure any number of `Queue` entries, one for each SQS queue, and provide unique authentication, tag names, etc., for each one.
+
+(sqs_credentials_type)=
+## Credentials-Type Authentication Options
+
+Each `Queue` supports multiple authentication methods, set with the `Credentials-Type` field. By default, the `static` method is used, which requires that you set the `AKID` and `Secret` fields for the queue.
+
+| Credential Type | Description |
+|-----------------|-------------|
+| static          | Default credential type. Uses the `AKID` and `Secret` fields set in the queue. |
+| environment     | Uses the default credential chain of the AWS SDK: environment variables, shared config files and profiles, and the EC2 instance profile. See Environment Credentials below. |
+| ec2role         | Uses the IAM role of the EC2 instance profile. See EC2 Role Credentials below. |
+
+The values are case-sensitive. An unknown value fails config validation with `invalid Credentials-Type "<value>"`.
+
+```{include} aws_credentials_template
+```
+
+### Required Permissions
+
+Whichever credential type you use, the identity needs the following permissions:
+
+| Resource             | Permissions |
+|----------------------|-------------|
+| `Queue`              | `sqs:ReceiveMessage` and `sqs:DeleteMessage` on the queue |
+| Customer managed key | `kms:Decrypt` on the KMS key that encrypts the queue |
+
+### Queues in Another Account
+
+If the queue is in another account of the same owner, both halves of the grant are required: the ingester's identity needs the permissions above, and the queue policy and the key policy of a customer managed key must grant them to the identity as well. A queue encrypted with an AWS managed key cannot be granted to another account. For that case, and for an account owned by a third party, assume a role in the queue's account as described in Assuming a Role with a Profile above.
