@@ -43,12 +43,12 @@ Log-File=/opt/gravwell/log/snmp.log
 	Version=3
 	Username=myuser
 	Auth-Passphrase=myauthpw
-	Auth-Protocol=SHA256
+	Auth-Protocol=MD5
 	Privacy-Passphrase=myprivpw
-	Privacy-Protocol=AES
+	Privacy-Protocol=DES
 ```
 
-The Listener named "default" listens for SNMP version 2c traps on UDP port 162, ingesting them into the tag `snmp`. The Listener named "v3" listens on UDP port 163 for SNMP version 3 traps. It requires incoming messages to be authenticated with the passphrase "myauthpw" and the SHA-256 auth protocol, and encrypted using the shared key "myprivpw" and AES-128.
+The Listener named "default" listens for SNMP version 2c traps on UDP port 162, ingesting them into the tag `snmp`. The Listener named "v3" listens on UDP port 163 for SNMP version 3 traps. It requires incoming messages to be authenticated with the passphrase "myauthpw" and the MD5 auth protocol, and encrypted using the shared key "myprivpw" and the DES protocol.
 
 ## Listener Configs
 
@@ -106,10 +106,10 @@ To enable authentication, set `Username`, `Auth-Passphrase`, and `Auth-Protocol`
 	Version=3
 	Username=myuser
 	Auth-Passphrase=authpw
-	Auth-Protocol=SHA256
+	Auth-Protocol=MD5
 ```
 
-To enable encryption of the trap itself, add the `Privacy-Passphrase` and `Privacy-Protocol` parameters. SNMP v3 has no privacy without authentication, so keep the authentication parameters too:
+To enable encryption of the trap itself, add the `Privacy-Passphrase` and `Privacy-Protocol` (see [Protocols](snmp-protocols)) parameters:
 
 ```
 [Listener "v3-authpriv"]
@@ -118,9 +118,9 @@ To enable encryption of the trap itself, add the `Privacy-Passphrase` and `Priva
 	Version=3
 	Username="myuser"
 	Auth-Passphrase="authpw"
-	Auth-Protocol=SHA256
+	Auth-Protocol=MD5
 	Privacy-Passphrase="privpw"
-	Privacy-Protocol=AES
+	Privacy-Protocol=DES
 ```
 
 Incoming messages whose authentication and privacy settings do not match those of the listener will be dropped. The ingester will log when it drops a message for this reason.
