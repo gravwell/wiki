@@ -153,6 +153,60 @@ button.btn.version-switcher__button {
   margin-bottom: unset;
 }
 
+/*
+Keep the logo and version switcher on one row.
+
+The theme puts them in a fixed-width column (col-lg-3 / col-xl-2) that wraps.
+At many common widths (roughly 960-1060px and 1200-1620px), the logo plus
+"vN.N.N (latest)" doesn't fit, so the switcher drops to a second row and the
+header doubles in height. Size the column to its contents instead, and let the
+center nav take the rest.
+*/
+.bd-header .navbar-header-items__start {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+
+.bd-header .navbar-header-items {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+}
+
+@media (min-width: 960px) {
+  .bd-header .navbar-header-items__start {
+    margin-right: 1rem;
+  }
+}
+
+/*
+Let the version menu scroll.
+
+The list has dozens of versions and the header is sticky, so without a max
+height most of the older versions fall below the bottom of the screen and
+can't be reached.
+*/
+.version-switcher__menu {
+  max-height: calc(100vh - var(--pst-header-height) - 1rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* On phones, shrink the logo and switcher so the header fits without side-scrolling. */
+@media (width < 576px) {
+  .bd-header .version-switcher__button {
+    font-size: 0.8rem;
+    padding: 0.25rem 0.5rem;
+  }
+
+  .bd-header .navbar-brand.logo img {
+    height: 60%;
+    margin-top: 0;
+  }
+}
+
 .bd-main .bd-content .bd-article-container {
   max-width: 100%;
 }
@@ -263,65 +317,97 @@ div.copy-pairs.docutils button.copybtn {
 
 BEGIN DYNAMIC NAVBAR LINKS
 
-In `dynamic-navbar.html`, we create 8 different navbars.
+In `dynamic-navbar.html`, we create 9 copies of the navbar (`#nav-1` to
+`#nav-9`). Copy `N` shows the first `N` links and puts the rest in the "More"
+dropdown.
 
-Each navbar `N` shows `N` links, and puts the remaining `8 - N` links in the "More" dropdown.
-
-The styles below use media queries to dictate which of the 8 navbars will show given the width of the page.
+In the header, container queries pick the widest copy that fits in the space
+the navbar actually has (between the logo/version switcher and the search box),
+rather than guessing from the width of the whole window.
 */
 
-/* By default, none of the 8 navbars are displayed. */
+/* By default, none of the navbars are displayed. */
 .bd-header .navbar-nav.default-hidden-nav {
   display: none;
 }
 
-/* When we've collapsed to the hamburger menu, only show the navbar that contains all 9 links */
-@media (width < 960px) {
-  #nav-1,
-  #nav-2,
-  #nav-3,
-  #nav-4,
-  #nav-5,
-  #nav-6,
-  #nav-7 {
-    display: none;
-  }
+/*
+In the slide-out menu (below 960px), the "More" dropdown is expanded, so every
+copy of the navbar lists every link. Show only one copy: the last.
+*/
+.bd-sidebar-primary .navbar-nav.default-hidden-nav:not(:last-child) {
+  display: none;
 }
 
-/* Depending on the width of the page, we decide which nav to show */
+/* Give the navbar all the space between the logo row and the search box. */
+.bd-header .navbar-header-items__center {
+  flex: 1 1 auto;
+  min-width: 0;
+  container: header-nav / inline-size;
+}
 
-@media (960px <= width < 1035px) {
+/*
+Each breakpoint is the width of copy `N` plus at least 16px of room. If you
+add, remove or rename a top-level link, re-measure: open the docs in a wide
+window, run this in the browser console, then reload the page.
+
+  document.querySelectorAll(".bd-header nav[id^=nav-]").forEach((n, _, all) => {
+    all.forEach((m) => (m.style.display = "none"));
+    n.style.display = "flex";
+    console.log(n.id, Math.ceil(n.getBoundingClientRect().width));
+  });
+
+Measured widths: 167, 276, 355, 454, 640, 745, 842, 934, 974px.
+*/
+@container header-nav (width < 300px) {
+  #nav-1 {
+    display: inherit;
+  }
+}
+@container header-nav (300px <= width < 380px) {
   #nav-2 {
     display: inherit;
   }
 }
-@media (1035px <= width < 1240px) {
+@container header-nav (380px <= width < 470px) {
   #nav-3 {
     display: inherit;
   }
 }
-@media (1240px <= width < 1305px) {
+@container header-nav (470px <= width < 660px) {
   #nav-4 {
     display: inherit;
   }
 }
-@media (1305px <= width < 1430px) {
+@container header-nav (660px <= width < 770px) {
   #nav-5 {
     display: inherit;
   }
 }
-@media (1430px <= width < 1480px) {
+@container header-nav (770px <= width < 860px) {
   #nav-6 {
     display: inherit;
   }
 }
-@media (1480px <= width < 1530px) {
+@container header-nav (860px <= width < 950px) {
   #nav-7 {
     display: inherit;
   }
 }
-@media (min-width: 1530px) {
+@container header-nav (950px <= width < 990px) {
   #nav-8 {
+    display: inherit;
+  }
+}
+@container header-nav (width >= 990px) {
+  #nav-9 {
+    display: inherit;
+  }
+}
+
+/* Browsers without container queries get the copy with one link. */
+@supports not (container-type: inline-size) {
+  .bd-header #nav-1 {
     display: inherit;
   }
 }
