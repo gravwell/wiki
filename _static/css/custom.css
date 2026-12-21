@@ -331,17 +331,12 @@ rather than guessing from the width of the whole window.
   display: none;
 }
 
-/* When we've collapsed to the hamburger menu, only show the navbar that contains all 9 links */
-@media (width < 960px) {
-  #nav-1,
-  #nav-2,
-  #nav-3,
-  #nav-4,
-  #nav-5,
-  #nav-6,
-  #nav-7 {
-    display: none;
-  }
+/*
+In the slide-out menu (below 960px), the "More" dropdown is expanded, so every
+copy of the navbar lists every link. Show only one copy: the last.
+*/
+.bd-sidebar-primary .navbar-nav.default-hidden-nav:not(:last-child) {
+  display: none;
 }
 
 /* Give the navbar all the space between the logo row and the search box. */
